@@ -25,6 +25,30 @@
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            [
+                ['id_minAge', 'id_maxAge', 'Maximum age must be greater than or equal to minimum age.'],
+                ['id_minHeight', 'id_maxHeight', 'Maximum height must be greater than or equal to minimum height.'],
+            ].forEach(function ([minimumId, maximumId, message]) {
+                const minimum = document.getElementById(minimumId);
+                const maximum = document.getElementById(maximumId);
+                if (!minimum || !maximum) return;
+
+                function validateRange(showMessage) {
+                    const invalid = minimum.value && maximum.value && Number(minimum.value) > Number(maximum.value);
+                    maximum.setCustomValidity(invalid ? message : '');
+                    maximum.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+                    if (invalid && showMessage) maximum.reportValidity();
+                }
+
+                function onRangeChange() {
+                    validateRange(true);
+                }
+
+                minimum.addEventListener('change', onRangeChange);
+                maximum.addEventListener('change', onRangeChange);
+                validateRange(false);
+            });
+
             document.querySelectorAll('select[multiple]').forEach(function (select) {
                 let previous = Array.from(select.selectedOptions, function (option) {
                     return option.value;
