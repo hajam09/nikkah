@@ -13,6 +13,7 @@ from core.constants import (
     MATRIMONIAL_PROFILE_FIELD_FILTERS,
     MATRIMONIAL_PROFILE_BOOLEAN_FIELD_FILTERS,
     USER_PROFILE_RELATIONS,
+    RANGE_PREFERENCE_FIELDS,
 )
 from core.models import MatrimonialProfile, PartnerPreference, ReligiousProfile, ProfileView
 
@@ -186,7 +187,10 @@ def getMatchesMatchingMyPreference(user):
     filters = {}
     for field, lookup in MATRIMONIAL_PROFILE_FIELD_FILTERS.items():
         value = getattr(preference, field, None)
-        if value and ANY_PREFERENCE not in value:
+        if field in RANGE_PREFERENCE_FIELDS:
+            if value is not None:
+                filters[lookup] = value
+        elif value and ANY_PREFERENCE not in value:
             filters[lookup] = value
 
     for field, lookup in MATRIMONIAL_PROFILE_BOOLEAN_FIELD_FILTERS.items():

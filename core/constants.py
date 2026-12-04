@@ -115,6 +115,7 @@ CHILDREN_CHOICES = (
     ('4', '4'),
     (FIVE_OR_MORE_CHILDREN, '5 or more'),
 )
+RANGE_PREFERENCE_FIELDS = ('minHeight', 'maxHeight')
 
 PARTNER_PREFERENCES_DETAIL_PANEL = {
     'maritalStatus': MaritalStatus.choices,
