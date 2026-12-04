@@ -97,8 +97,8 @@ class MatrimonialProfileForm(NikkahForm):
     )
     dateOfBirth = forms.DateField(
         label='Date of birth',
-        input_formats=['%Y-%m'],
-        widget=forms.DateInput(format='%Y-%m', attrs={'type': 'month', 'max': timezone.localdate().strftime('%Y-%m')}),
+        input_formats=['%Y-%m-%d'],
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'max': timezone.localdate().isoformat()}),
         required=True,
     )
     nationality = forms.ChoiceField(

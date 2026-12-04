@@ -64,7 +64,9 @@ class MatrimonialProfile(models.Model):
     @property
     def age(self):
         today = timezone.localdate()
-        return today.year - self.dateOfBirth.year - (today.month < self.dateOfBirth.month)
+        return today.year - self.dateOfBirth.year - (
+            (today.month, today.day) < (self.dateOfBirth.month, self.dateOfBirth.day)
+        )
 
 
 class ReligiousProfile(models.Model):
