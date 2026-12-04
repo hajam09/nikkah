@@ -260,8 +260,7 @@ def getMatchesLookingForYou(user):
         'familyValue': family.familyValue if family else None,
     }
 
-    preferenceModel = user.partnerPreference.__class__
-    preferenceTable = preferenceModel._meta.db_table
+    preferenceTable = PartnerPreference._meta.db_table
 
     def matchesJSONPreference(queryset, field, myValue):
         if myValue is None or myValue == '' or myValue == []:
