@@ -34,9 +34,9 @@ def getDateOfBirthFromAge(age):
 
 
 def getBaseMatches(user):
-    return MatrimonialProfile.objects.filter(gender=getOppositeGender(user)).select_related(
-        *MATRIMONIAL_PROFILE_RELATIONS
-    ).exclude(user=user)
+    return MatrimonialProfile.objects.select_related(*MATRIMONIAL_PROFILE_RELATIONS).exclude(user=user).exclude(
+        gender=user.matrimonialProfile.gender
+    )
 
 
 def getMatchesViewedUser(user):

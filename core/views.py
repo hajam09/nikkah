@@ -21,6 +21,7 @@ from core.constants import (
     MATRIMONIAL_PROFILE_BOOLEAN_FIELD_FILTERS,
     FIVE_OR_MORE_CHILDREN,
 )
+from core.decorators import profile_required
 from core.forms import (
     CareerProfileForm,
     EducationProfileForm,
@@ -43,7 +44,6 @@ from core.models import (
     LocationProfile,
     ReligiousProfile,
     WaliProfile,
-    ProfileView,
 )
 from core.service import MATCHES_FILTER_FUNCTIONS
 
@@ -78,11 +78,12 @@ def indexView(request):
 
 
 @login_required
+@profile_required
 def searchView(request):
-    oppositeGender = service.getOppositeGender(request.user)
-    profiles = MatrimonialProfile.objects.select_related(*MATRIMONIAL_PROFILE_RELATIONS).exclude(user=request.user).filter(gender=oppositeGender).order_by('-user__createdAt', 'pk')
+    profiles = service.getBaseMatches(request.user).order_by('-user__createdAt', 'pk')
 
-    form = ProfileSearchForm(request.GET or None, includeHijabStatus=oppositeGender == Gender.FEMALE)
+    gender = request.user.matrimonialProfile.gender
+    form = ProfileSearchForm(request.GET or None, includeHijabStatus=gender == Gender.MALE)
     if form.is_valid():
         filters = form.cleaned_data
 
@@ -145,6 +146,7 @@ def searchView(request):
 
 
 @login_required
+@profile_required
 def matchesView(request):
     query = request.GET.get('match', '')
     filterFunction = MATCHES_FILTER_FUNCTIONS.get(query, service.getBaseMatches)
