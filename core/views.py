@@ -147,10 +147,8 @@ def searchView(request):
 @login_required
 def matchesView(request):
     query = request.GET.get('match', '')
-    profiles = MatrimonialProfile.objects.exclude(user=request.user).order_by('-user__createdAt', 'pk')
-
-    if query in MATCHES_FILTER_FUNCTIONS:
-        profiles = MATCHES_FILTER_FUNCTIONS[query](request.user)
+    filterFunction = MATCHES_FILTER_FUNCTIONS.get(query, service.getBaseMatches)
+    profiles = filterFunction(request.user).order_by('-user__createdAt', 'pk')
 
     page = Paginator(profiles, 10).get_page(request.GET.get('page'))
     matchesHeading = next(
