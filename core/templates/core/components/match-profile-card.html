@@ -7,7 +7,9 @@
         {% else %}
             <div class="photo-placeholder"><i class="bi bi-person"></i></div>
         {% endif %}
-
+        {% if profile.user.isVerified %}
+            <span class="verified-badge"><i class="bi bi-patch-check-fill"></i> Verified</span>
+        {% endif %}
     </div>
 
     <div class="match-profile-details">
@@ -36,11 +38,20 @@
         </p>
 
         <div class="profile-tags profile-tags-compact">
-            {% if profile.user.isVerified %}<span><i class="bi bi-patch-check-fill"></i> Verified</span>{% endif %}
-            {% if profile.get_maritalStatus_display %}<span>{{ profile.get_maritalStatus_display }}</span>{% endif %}
             {% if profile.age %}<span>{{ profile.age }} yrs</span>{% endif %}
             {% if profile.get_height_display %}<span>{{ profile.get_height_display }}</span>{% endif %}
-            {% if profile.user.locationProfile.residency %}<span>{{ profile.user.locationProfile.residency }}</span>{% endif %}
+            {% if profile.user.careerProfile.occupation %}
+                <span>{{ profile.user.careerProfile.occupation }}</span>
+            {% endif %}
+            {% if profile.user.locationProfile.town %}
+                <span>{{ profile.user.locationProfile.town }}</span>
+            {% elif profile.user.locationProfile.city %}
+                <span>{{ profile.user.locationProfile.city }}</span>
+            {% elif profile.user.locationProfile.nativePlace %}
+                <span>{{ profile.user.locationProfile.nativePlace }}</span>
+            {% elif profile.user.locationProfile.residency %}
+                <span>{{ profile.user.locationProfile.residency }}</span>
+            {% endif %}
         </div>
 
         {% if profile.user.educations.educationLevel or profile.user.educations.fieldOfStudy %}
@@ -51,12 +62,6 @@
                 {% if profile.user.educations.fieldOfStudy %}
                     <span>{{ profile.user.educations.fieldOfStudy }}</span>
                 {% endif %}
-            </p>
-        {% endif %}
-
-        {% if profile.user.careerProfile.occupation %}
-            <p class="profile-note">
-                {{ profile.user.careerProfile.occupation }}
             </p>
         {% endif %}
 

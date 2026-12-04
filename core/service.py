@@ -213,6 +213,23 @@ def getMatchesLookingForYou(user):
     myAge = matrimonial.age if matrimonial else None
     myHeight = matrimonial.height if matrimonial else None
 
+    if myAge is not None:
+        matches = matches.filter(
+            Q(user__partnerPreference__minAge__isnull=True) |
+            Q(user__partnerPreference__minAge__lte=myAge),
+            Q(user__partnerPreference__maxAge__isnull=True) |
+            Q(user__partnerPreference__maxAge__gte=myAge),
+        )
+
+    if myHeight is not None:
+        matches = matches.filter(
+            Q(user__partnerPreference__minHeight__isnull=True) |
+            Q(user__partnerPreference__minHeight__lte=myHeight),
+
+            Q(user__partnerPreference__maxHeight__isnull=True) |
+            Q(user__partnerPreference__maxHeight__gte=myHeight),
+        )
+
     myStatus = {
         'maritalStatus': matrimonial.maritalStatus if matrimonial else None,
         'children': matrimonial.children if matrimonial else None,
@@ -238,23 +255,6 @@ def getMatchesLookingForYou(user):
         'familyType': family.familyType if family else None,
         'familyValue': family.familyValue if family else None,
     }
-
-    if myAge is not None:
-        matches = matches.filter(
-            Q(user__partnerPreference__minAge__isnull=True) |
-            Q(user__partnerPreference__minAge__lte=myAge),
-            Q(user__partnerPreference__maxAge__isnull=True) |
-            Q(user__partnerPreference__maxAge__gte=myAge),
-        )
-
-    if myHeight is not None:
-        matches = matches.filter(
-            Q(user__partnerPreference__minHeight__isnull=True) |
-            Q(user__partnerPreference__minHeight__lte=myHeight),
-
-            Q(user__partnerPreference__maxHeight__isnull=True) |
-            Q(user__partnerPreference__maxHeight__gte=myHeight),
-        )
 
     preferenceModel = user.partnerPreference.__class__
     preferenceTable = preferenceModel._meta.db_table
@@ -285,22 +285,16 @@ def getMatchesLookingForYou(user):
         sql = f"""
             (
                 {column} IS NULL
-
                 OR json_array_length({column}) = 0
-
                 OR EXISTS (
                     SELECT 1
                     FROM json_each({column}) AS preference
-                    WHERE
-                        preference.value = %s
-
-                        OR preference.value IN ({placeholders})
+                    WHERE preference.value = %s
+                    OR preference.value IN ({placeholders})
                 )
             )
         """
-        params = [ANY_PREFERENCE, *values]
-
-        return queryset.extra(where=[sql], params=params)
+        return queryset.extra(where=[sql], params=[ANY_PREFERENCE, *values])
 
     for field, myValue in myStatus.items():
         matches = matchesJSONPreference(matches, field, myValue)

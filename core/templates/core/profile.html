@@ -28,6 +28,9 @@
             {% else %}
                 <i class="bi bi-person"></i>
             {% endif %}
+            {% if profile.user.isVerified %}
+                <span class="verified-badge"><i class="bi bi-patch-check-fill"></i> Verified</span>
+            {% endif %}
         </div>
         <div class="profile-summary-info">
             <div class="profile-summary-top">
@@ -37,19 +40,45 @@
                 </div>
                 <div class="profile-summary-actions">
                     <button type="button" class="icon-action" aria-label="Shortlist"><i class="bi bi-bookmark"></i></button>
-                    <button type="button" class="icon-action" aria-label="More options"><i class="bi bi-three-dots-vertical"></i></button>
+                    <div class="dropdown">
+                        <button type="button" class="icon-action dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More options">
+                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><button type="button" class="dropdown-item"><i class="bi bi-ban me-2" aria-hidden="true"></i>Block profile</button></li>
+                            <li><button type="button" class="dropdown-item"><i class="bi bi-flag me-2" aria-hidden="true"></i>Report profile</button></li>
+                        </ul>
+                    </div>
                 </div>
             </div>
             <div class="profile-tags">
-                {% if profile.user.isVerified %}<span><i class="bi bi-patch-check-fill"></i> Verified</span>{% endif %}
-                {% if profile.get_maritalStatus_display %}<span>{{ profile.get_maritalStatus_display }}</span>{% endif %}
                 {% if profile.age %}<span>{{ profile.age }} yrs</span>{% endif %}
                 {% if profile.get_height_display %}<span>{{ profile.get_height_display }}</span>{% endif %}
-                {% if profile.user.locationProfile.residency %}<span>{{ profile.user.locationProfile.residency }}</span>{% endif %}
+                {% if profile.get_maritalStatus_display %}<span>{{ profile.get_maritalStatus_display }}</span>{% endif %}
+                {% if profile.user.locationProfile.town %}
+                    <span>{{ profile.user.locationProfile.town }}</span>
+                {% elif profile.user.locationProfile.city %}
+                    <span>{{ profile.user.locationProfile.city }}</span>
+                {% elif profile.user.locationProfile.nativePlace %}
+                    <span>{{ profile.user.locationProfile.nativePlace }}</span>
+                {% elif profile.user.locationProfile.residency %}
+                    <span>{{ profile.user.locationProfile.residency }}</span>
+                {% endif %}
             </div>
             <p class="profile-created">
                 {% if profile.createdBy %}Profile created by {{ profile.get_createdBy_display|lower }}{% else %}Profile details{% endif %}
-                {% if profile.user.updatedAt %}<span> · Last seen recently</span>{% endif %}
+                {% if profile.user.last_login %}
+                    {% now "Y-m-d" as current_date %}
+                    {% with last_login_date=profile.user.last_login|date:"Y-m-d" %}
+                        {% if last_login_date == current_date %}
+                            <span> · Last seen recently</span>
+                        {% else %}
+                            <span> · Last seen {{ profile.user.last_login|timesince }} ago</span>
+                        {% endif %}
+                    {% endwith %}
+                {% else %}
+                    <span> · Hasn't been active yet</span>
+                {% endif %}
             </p>
             <div class="profile-action-row">
                 <button type="button" class="outline-action"><i class="bi bi-x-lg"></i> Don't Show</button>

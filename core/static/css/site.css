@@ -490,9 +490,10 @@ body {
 
 .matches-sidebar {
     overflow: hidden;
-    border: 1px solid #dfe3e8;
-    border-radius: 7px;
-    background: #fff;
+    border: 1px solid #f0d7d6;
+    border-radius: .75rem;
+    background: linear-gradient(160deg, #fff8f7, #fff 75%);
+    box-shadow: 0 .25rem 1rem rgba(161, 77, 84, .07);
 }
 
 .match-section {
@@ -500,7 +501,7 @@ body {
 }
 
 .match-section + .match-section {
-    border-top: 1px solid #edf0f3;
+    border-top: 1px solid #f3e5e4;
 }
 
 .match-section h2 {
@@ -517,18 +518,30 @@ body {
     gap: 10px;
     min-height: 76px;
     padding: 8px 12px 8px 18px;
-    color: #1f2a44;
+    border-left: 3px solid transparent;
+    color: var(--nikkah-text);
     text-decoration: none;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease;
 }
 
 .match-option:hover,
 .match-option.active {
-    background: #f4f7fb;
-    color: #111827;
+    background: var(--nikkah-soft);
+    color: var(--nikkah-primary-dark);
+}
+
+.match-option.active {
+    border-left-color: var(--nikkah-primary);
+}
+
+.match-option:focus-visible {
+    position: relative;
+    outline: 2px solid var(--nikkah-primary);
+    outline-offset: -2px;
 }
 
 .match-option > i:first-child {
-    color: #55627a;
+    color: var(--nikkah-primary-dark);
     font-size: 17px;
 }
 
@@ -543,13 +556,13 @@ body {
 
 .match-option small {
     margin-top: 3px;
-    color: #3159a7;
+    color: var(--nikkah-muted);
     font-size: 12.5px;
     line-height: 1.25;
 }
 
 .option-arrow {
-    color: #111827;
+    color: var(--nikkah-muted);
     font-size: 13px;
 }
 
@@ -619,7 +632,7 @@ body {
 
 .verified-badge {
     position: absolute;
-    bottom: 10px;
+    top: 10px;
     left: 10px;
     border-radius: 999px;
     background: #fff;
@@ -703,11 +716,13 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    min-width: 145px;
-    min-height: 42px;
+    gap: 6px;
+    min-width: 120px;
+    min-height: 36px;
+    padding: 0 12px;
     border-radius: 999px;
     text-decoration: none;
+    font-size: 14px;
 }
 
 .call-button {
@@ -818,6 +833,7 @@ body {
 }
 
 .profile-photo {
+    position: relative;
     display: grid;
     place-items: center;
     height: 290px;
@@ -865,6 +881,10 @@ body {
     border-radius: 50%;
     background: #f5f6f8;
     color: #55627a;
+}
+
+.profile-summary-actions .dropdown-toggle::after {
+    display: none;
 }
 
 .profile-tags {
@@ -1061,9 +1081,17 @@ body {
     align-items: flex-start;
 }
 
+.settings-sidebar {
+    padding: 1rem;
+    border: 1px solid #f0d7d6;
+    border-radius: .75rem;
+    background: linear-gradient(160deg, #fff8f7, #fff 75%);
+    box-shadow: 0 .25rem 1rem rgba(161, 77, 84, .07);
+}
+
 .settings-card {
     border: 0;
-    border-radius: .5rem;
+    border-radius: .75rem;
     box-shadow: 0 .125rem .75rem rgba(33, 37, 41, .08);
 }
 
@@ -1076,18 +1104,31 @@ body {
 }
 
 .settings-nav .nav-link {
-    border-radius: .375rem;
-    padding: .65rem .75rem;
-    color: #495057;
+    border: 1px solid transparent;
+    border-radius: .5rem;
+    padding: .7rem .8rem;
+    color: var(--nikkah-text);
+    font-weight: 500;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
 }
 
 .settings-nav .nav-link:hover {
-    background: #f1f3f5;
-    color: #212529;
+    border-color: #f3dedc;
+    background: #fff;
+    color: var(--nikkah-primary-dark);
+    transform: translateX(2px);
 }
 
 .settings-nav .nav-link.active {
-    background: #0d6efd;
+    border-color: #f0d7d6;
+    background: var(--nikkah-soft);
+    color: var(--nikkah-primary-dark);
+    font-weight: 650;
+}
+
+.settings-nav .nav-link:focus-visible {
+    outline: 2px solid var(--nikkah-primary);
+    outline-offset: 2px;
 }
 
 .settings-form-row {
@@ -1246,6 +1287,10 @@ body {
     .settings-nav {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .settings-nav .nav-link:hover {
+        transform: none;
     }
 
     .settings-form-row > .col-md-6 {
