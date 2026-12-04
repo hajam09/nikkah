@@ -80,7 +80,7 @@ def indexView(request):
 @login_required
 @profile_required
 def searchView(request):
-    profiles = service.getBaseMatches(request.user).order_by('-user__createdAt', 'pk')
+    profiles = service.getBaseMatches(request.user)
 
     gender = request.user.matrimonialProfile.gender
     form = ProfileSearchForm(request.GET or None, includeHijabStatus=gender == Gender.MALE)
@@ -150,7 +150,7 @@ def searchView(request):
 def matchesView(request):
     query = request.GET.get('match', '')
     filterFunction = MATCHES_FILTER_FUNCTIONS.get(query, service.getBaseMatches)
-    profiles = filterFunction(request.user).order_by('-user__createdAt', 'pk')
+    profiles = filterFunction(request.user)
 
     page = Paginator(profiles, 10).get_page(request.GET.get('page'))
     matchesHeading = next(

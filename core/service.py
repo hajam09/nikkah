@@ -2,7 +2,10 @@ from calendar import monthrange
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.db.models import (
+    F, Q
+)
+from django.db.models.functions import Mod
 from django.utils import timezone
 
 from core.choices import Gender, CreatedBy, MaritalStatus, SmokingHabit
@@ -34,9 +37,10 @@ def getDateOfBirthFromAge(age):
 
 
 def getBaseMatches(user):
+    seed = user.pk * 7919 + timezone.localdate().toordinal()
     return MatrimonialProfile.objects.select_related(*MATRIMONIAL_PROFILE_RELATIONS).exclude(user=user).exclude(
         gender=user.matrimonialProfile.gender
-    )
+    ).annotate(rotation=Mod(F('pk') * 7919 + seed, 1000003)).order_by('rotation', 'pk')
 
 
 def getMatchesViewedUser(user):
