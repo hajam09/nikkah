@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
 
@@ -171,8 +171,9 @@ def matchesView(request):
 
 
 @login_required
+@profile_required
 def profileView(request, pk):
-    profile = MatrimonialProfile.objects.select_related(*MATRIMONIAL_PROFILE_RELATIONS).get(id=pk)
+    profile = get_object_or_404(service.getBaseMatches(request.user), pk=pk)
     service.registerProfileView(request.user, profile.user)
     return render(request, 'core/profile.html', {
         'profile': profile,
