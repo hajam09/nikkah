@@ -311,7 +311,7 @@ def getMatchesNonSmokers(user):
 
 
 def getMatchesWillingToRelocate(user):
-    return getBaseMatches(user).filter(locationProfile__willingToRelocate=True)
+    return getBaseMatches(user).filter(user__locationProfile__willingToRelocate=True)
 
 
 def registerProfileView(viewer, viewed):
