@@ -98,12 +98,16 @@ class MatrimonialProfileForm(NikkahForm):
     dateOfBirth = forms.DateField(
         label='Date of birth',
         input_formats=['%Y-%m-%d'],
-        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'max': timezone.localdate().isoformat()}),
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
         required=True,
     )
     nationality = forms.ChoiceField(
         choices=(('', '---------'),) + COUNTRY_CHOICES,
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['dateOfBirth'].widget.attrs['max'] = timezone.localdate().isoformat()
 
     class Meta:
         model = MatrimonialProfile
