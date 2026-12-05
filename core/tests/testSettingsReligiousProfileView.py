@@ -3,8 +3,8 @@ from datetime import date
 from django.test import TestCase
 from django.urls import reverse
 
-from core.choices import Gender, Height, MaritalStatus, PhysicalStatus
-from core.models import MatrimonialProfile, User
+from core.choices import Gender, Height, MaritalStatus, PhysicalStatus, Madhab
+from core.models import MatrimonialProfile, ReligiousProfile, User
 
 
 class TestSettingsReligiousProfileView(TestCase):
@@ -12,7 +12,7 @@ class TestSettingsReligiousProfileView(TestCase):
         self.user = User.objects.create_user(username='religious-profile-user')
         self.client.force_login(self.user)
 
-    def create_matrimonial_profile(self, gender):
+    def createMatrimonialProfile(self, gender):
         return MatrimonialProfile.objects.create(
             user=self.user,
             gender=gender,
@@ -22,7 +22,7 @@ class TestSettingsReligiousProfileView(TestCase):
             physicalStatus=PhysicalStatus.NORMAL,
         )
 
-    def test_redirects_to_matrimonial_settings_without_profile(self):
+    def testRedirectsToMatrimonialSettingsWithoutProfile(self):
         response = self.client.get(reverse('core:settings-religious'))
 
         self.assertRedirects(
@@ -31,18 +31,64 @@ class TestSettingsReligiousProfileView(TestCase):
             fetch_redirect_response=False,
         )
 
-    def test_hides_hijab_field_for_male_user(self):
-        self.create_matrimonial_profile(Gender.MALE)
+    def testHidesHijabFieldForMaleUser(self):
+        self.createMatrimonialProfile(Gender.MALE)
 
         response = self.client.get(reverse('core:settings-religious'))
 
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('hijabStatus', response.context['form'].fields)
 
-    def test_shows_hijab_field_for_female_user(self):
-        self.create_matrimonial_profile(Gender.FEMALE)
+    def testShowsHijabFieldForFemaleUser(self):
+        self.createMatrimonialProfile(Gender.FEMALE)
 
         response = self.client.get(reverse('core:settings-religious'))
 
         self.assertEqual(response.status_code, 200)
         self.assertIn('hijabStatus', response.context['form'].fields)
+
+    def testRequiresAuthentication(self):
+        self.client.logout()
+
+        response = self.client.get(reverse('core:settings-religious'))
+
+        self.assertRedirects(
+            response,
+            f'{reverse("core:login-view")}?next={reverse("core:settings-religious")}',
+            fetch_redirect_response=False,
+        )
+
+    def testRendersReligiousSettingsTemplateAndFormContext(self):
+        self.createMatrimonialProfile(Gender.FEMALE)
+
+        response = self.client.get(reverse('core:settings-religious'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'core/settings/settings-religious-profile.html')
+        self.assertIn('form', response.context)
+        self.assertIsInstance(response.context['form'].instance, ReligiousProfile)
+
+    def testValidPostCreatesReligiousProfileAndRedirects(self):
+        self.createMatrimonialProfile(Gender.FEMALE)
+
+        response = self.client.post(
+            reverse('core:settings-religious'),
+            {'madhab': Madhab.HANAFI, 'hijabStatus': 'HIJAB'},
+        )
+
+        self.assertRedirects(response, reverse('core:settings-religious'))
+        religiousProfile = ReligiousProfile.objects.get(user=self.user)
+        self.assertEqual(religiousProfile.madhab, Madhab.HANAFI)
+        self.assertEqual(religiousProfile.hijabStatus, 'HIJAB')
+
+    def testInvalidPostDoesNotCreateReligiousProfile(self):
+        self.createMatrimonialProfile(Gender.FEMALE)
+
+        response = self.client.post(
+            reverse('core:settings-religious'),
+            {'madhab': 'INVALID'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(ReligiousProfile.objects.filter(user=self.user).exists())
+        self.assertIn('madhab', response.context['form'].errors)
