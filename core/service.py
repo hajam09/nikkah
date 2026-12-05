@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.db.models import (
-    F, Q
+    F, Q, OuterRef, Exists
 )
 from django.db.models.functions import Mod
 from django.utils import timezone
@@ -48,13 +48,16 @@ def getBaseMatches(user):
     multiplier = (user.pk * 7919 + day * 104729) % (ROTATION_PRIME - 1) + 1
     offset = (user.pk * 15485863 + day * 32452843) % ROTATION_PRIME
 
+    blockedPair = BlockedProfile.objects.filter(
+        Q(blocker=user, blocked=OuterRef('user')) | Q(blocked=user, blocker=OuterRef('user'))
+    )
+
     return (
         MatrimonialProfile.objects.select_related(*MATRIMONIAL_PROFILE_RELATIONS)
         .filter(user__is_active=True)
+        .filter(~Exists(blockedPair))
         .exclude(user=user)
         .exclude(gender=user.matrimonialProfile.gender)
-        .exclude(user__in=BlockedProfile.objects.filter(blocker=user).values_list('blocked_id', flat=True))
-        .exclude(user__in=BlockedProfile.objects.filter(blocked=user).values_list('blocker_id', flat=True))
         .annotate(rotation=Mod(F('pk') * multiplier + offset, ROTATION_PRIME))
         .order_by('rotation', 'pk')
     )
