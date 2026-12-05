@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from core.models import (
     CareerProfile,
+    BlockedProfile,
     EducationProfile,
     FamilyProfile,
     MatrimonialProfile,
@@ -272,3 +273,17 @@ class ProfileViewAdmin(admin.ModelAdmin):
     )
     list_select_related = ('viewer', 'viewed')
     date_hierarchy = 'viewedAt'
+
+
+@admin.register(BlockedProfile)
+class BlockedProfileAdmin(admin.ModelAdmin):
+    list_display = ('blocker', 'blocked', 'reason', 'createdAt')
+    search_fields = (
+        'blocker__username',
+        'blocker__email',
+        'blocked__username',
+        'blocked__email',
+        'reason',
+    )
+    list_select_related = ('blocker', 'blocked')
+    date_hierarchy = 'createdAt'

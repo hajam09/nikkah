@@ -39,6 +39,7 @@ from core.management.seed_data import (
 )
 from core.models import (
     CareerProfile,
+    BlockedProfile,
     EducationProfile,
     FamilyProfile,
     MatrimonialProfile,
@@ -87,6 +88,8 @@ class Command(BaseCommand):
         FamilyProfile.objects.filter(user=user).delete()
         WaliProfile.objects.filter(user=user).delete()
         PartnerPreference.objects.filter(user=user).delete()
+        BlockedProfile.objects.filter(blocker=user).delete()
+        BlockedProfile.objects.filter(blocked=user).delete()
 
     def seed_users(self, number_of_users, password):
         User = get_user_model()
@@ -134,6 +137,7 @@ class Command(BaseCommand):
         partner_preferences = []
         shortlists = []
         profile_views = []
+        blocked_profiles = []
 
         users = list(get_user_model().objects.all())
         for user in users:
@@ -321,6 +325,13 @@ class Command(BaseCommand):
                 for shortlisted_user in random.sample(other_users, k=random.randint(0, min(5, len(other_users)))):
                     shortlists.append(Shortlist(user=user, profile=shortlisted_user))
 
+                for blocked_user in random.sample(other_users, k=random.randint(0, min(2, len(other_users)))):
+                    blocked_profiles.append(BlockedProfile(
+                        blocker=user,
+                        blocked=blocked_user,
+                        reason=self.faker.sentence()[:255],
+                    ))
+
         MatrimonialProfile.objects.bulk_create(matrimonial_profiles)
         ReligiousProfile.objects.bulk_create(religious_profiles)
         EducationProfile.objects.bulk_create(education_profiles)
@@ -331,3 +342,4 @@ class Command(BaseCommand):
         PartnerPreference.objects.bulk_create(partner_preferences)
         ProfileView.objects.bulk_create(profile_views)
         Shortlist.objects.bulk_create(shortlists)
+        BlockedProfile.objects.bulk_create(blocked_profiles)

@@ -65,7 +65,7 @@ class MatrimonialProfile(models.Model):
     def age(self):
         today = timezone.localdate()
         return today.year - self.dateOfBirth.year - (
-            (today.month, today.day) < (self.dateOfBirth.month, self.dateOfBirth.day)
+                (today.month, today.day) < (self.dateOfBirth.month, self.dateOfBirth.day)
         )
 
 
@@ -165,6 +165,13 @@ class ProfileView(models.Model):
     viewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profilesViewed')
     viewed = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profileViews')
     viewedAt = models.DateTimeField(auto_now_add=True)
+
+
+class BlockedProfile(models.Model):
+    blocker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blockedProfiles')
+    blocked = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blockedBy')
+    reason = models.CharField(max_length=255, blank=True)
+    createdAt = models.DateTimeField(auto_now_add=True)
 
 # class ProfileVerification(models.Model):
 #     class VerificationType(models.TextChoices):
@@ -345,31 +352,7 @@ class ProfileView(models.Model):
 #     allow_messages = models.BooleanField(default=False)
 #
 #
-# class BlockedProfile(models.Model):
-#     blocker = models.ForeignKey(
-#         MatrimonialProfile,
-#         on_delete=models.CASCADE,
-#         related_name='blocked_profiles'
-#     )
-#
-#     blocked = models.ForeignKey(
-#         MatrimonialProfile,
-#         on_delete=models.CASCADE,
-#         related_name='blocked_by'
-#     )
-#
-#     reason = models.CharField(max_length=255, blank=True)
-#
-#     created_at = models.DateTimeField(auto_now_add=True)
-#
-#     class Meta:
-#         constraints = [
-#             models.UniqueConstraint(
-#                 fields=['blocker', 'blocked'],
-#                 name='unique_blocked_profile'
-#             )
-#         ]
-#
+
 #
 # class ProfileReport(models.Model):
 #     class ReportReason(models.TextChoices):

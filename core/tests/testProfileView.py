@@ -2,19 +2,32 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.choices import Gender, Height, MaritalStatus, PhysicalStatus
-from core.models import MatrimonialProfile, User
+from core.models import BlockedProfile, MatrimonialProfile, User
+
 
 class TestProfileView(TestCase):
-    def testInactiveProfileReturnsNotFound(self):
-        viewer = User.objects.create_user(username='profile-viewer')
+    def setUp(self):
+        self.viewer = User.objects.create_user(username='profile-viewer')
         MatrimonialProfile.objects.create(
-            user=viewer,
+            user=self.viewer,
             gender=Gender.MALE,
             dateOfBirth='1990-01-01',
             height=Height.H_170,
             maritalStatus=MaritalStatus.SINGLE,
             physicalStatus=PhysicalStatus.NORMAL,
         )
+        self.candidate = User.objects.create_user(username='profile-candidate')
+        self.candidateProfile = MatrimonialProfile.objects.create(
+            user=self.candidate,
+            gender=Gender.FEMALE,
+            dateOfBirth='1990-01-01',
+            height=Height.H_170,
+            maritalStatus=MaritalStatus.SINGLE,
+            physicalStatus=PhysicalStatus.NORMAL,
+        )
+        self.client.force_login(self.viewer)
+
+    def testInactiveProfileReturnsNotFound(self):
         inactiveCandidate = User.objects.create_user(
             username='inactive-profile',
             is_active=False,
@@ -27,8 +40,77 @@ class TestProfileView(TestCase):
             maritalStatus=MaritalStatus.SINGLE,
             physicalStatus=PhysicalStatus.NORMAL,
         )
-        self.client.force_login(viewer)
 
         response = self.client.get(reverse('core:profile-view', args=[inactiveProfile.pk]))
+
+        self.assertEqual(response.status_code, 404)
+
+    def testGetReturnsBlockReasonForm(self):
+        response = self.client.get(reverse('core:profile-view', args=[self.candidateProfile.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('blockForm', response.context)
+        self.assertContains(response, 'blockProfileModal')
+
+    def testPostBlocksProfileWithReason(self):
+        response = self.client.post(
+            reverse('core:profile-view', args=[self.candidateProfile.pk]),
+            {'reason': 'Inappropriate messages'},
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse('core:matches-view'))
+        self.assertContains(response, 'This profile has been blocked.')
+        self.assertTrue(BlockedProfile.objects.filter(
+            blocker=self.viewer,
+            blocked=self.candidate,
+            reason='Inappropriate messages',
+        ).exists())
+
+    def testPostRequiresAValidReason(self):
+        response = self.client.post(
+            reverse('core:profile-view', args=[self.candidateProfile.pk]),
+            {'reason': ''},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(BlockedProfile.objects.exists())
+        self.assertTrue(response.context['blockForm'].errors)
+        self.assertContains(response, 'Please share a brief reason.')
+
+    def testBlockedProfilesAreExcludedFromMatches(self):
+        BlockedProfile.objects.create(
+            blocker=self.viewer,
+            blocked=self.candidate,
+            reason='Not a suitable match',
+        )
+
+        response = self.client.get(reverse('core:matches-view'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(
+            self.candidateProfile.pk,
+            {profile.pk for profile in response.context['profiles'].object_list},
+        )
+
+    def testBlockedProfileCannotBeViewedAgain(self):
+        BlockedProfile.objects.create(
+            blocker=self.viewer,
+            blocked=self.candidate,
+            reason='Not a suitable match',
+        )
+
+        response = self.client.get(reverse('core:profile-view', args=[self.candidateProfile.pk]))
+
+        self.assertEqual(response.status_code, 404)
+
+    def testProfileThatBlockedViewerIsAlsoHidden(self):
+        BlockedProfile.objects.create(
+            blocker=self.candidate,
+            blocked=self.viewer,
+            reason='Privacy',
+        )
+
+        response = self.client.get(reverse('core:profile-view', args=[self.candidateProfile.pk]))
 
         self.assertEqual(response.status_code, 404)

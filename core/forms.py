@@ -39,6 +39,7 @@ from core.models import (
     FamilyProfile,
     WaliProfile,
     PartnerPreference,
+    BlockedProfile,
 )
 
 
@@ -355,6 +356,40 @@ class PartnerPreferenceForm(AnyChoiceMixin, NikkahForm):
 
             if isinstance(field.widget, forms.SelectMultiple) and not self.is_bound and not self.initial.get(name):
                 self.initial[name] = [self.ANY_CHOICE[0][0]]
+
+
+class BlockedProfileForm(forms.ModelForm):
+    reason = forms.CharField(
+        label='Why are you blocking this profile?',
+        min_length=3,
+        max_length=255,
+        strip=True,
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 3,
+            'maxlength': 255,
+            'placeholder': 'Please share a brief reason...',
+        })
+    )
+
+    class Meta:
+        model = BlockedProfile
+        fields = ('reason',)
+
+    def __init__(self, *args, blocker, blocked, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.blocker = blocker
+        self.blocked = blocked
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.blocker = self.blocker
+        instance.blocked = self.blocked
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance
+
 
 class ProfileSearchForm(AnyChoiceMixin, forms.Form):
     ANY_CHOICE = ((ANY_PREFERENCE, 'Any'),)

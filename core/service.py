@@ -18,7 +18,13 @@ from core.constants import (
     USER_PROFILE_RELATIONS,
     RANGE_PREFERENCE_FIELDS,
 )
-from core.models import MatrimonialProfile, PartnerPreference, ReligiousProfile, ProfileView
+from core.models import (
+    BlockedProfile,
+    MatrimonialProfile,
+    PartnerPreference,
+    ProfileView,
+    ReligiousProfile,
+)
 
 
 def getGender(user):
@@ -47,6 +53,8 @@ def getBaseMatches(user):
         .filter(user__is_active=True)
         .exclude(user=user)
         .exclude(gender=user.matrimonialProfile.gender)
+        .exclude(user__in=BlockedProfile.objects.filter(blocker=user).values_list('blocked_id', flat=True))
+        .exclude(user__in=BlockedProfile.objects.filter(blocked=user).values_list('blocker_id', flat=True))
         .annotate(rotation=Mod(F('pk') * multiplier + offset, ROTATION_PRIME))
         .order_by('rotation', 'pk')
     )

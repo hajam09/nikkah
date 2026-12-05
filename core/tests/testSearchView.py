@@ -2,9 +2,43 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.choices import Gender, Height, MaritalStatus, PhysicalStatus
-from core.models import MatrimonialProfile, User
+from core.models import BlockedProfile, MatrimonialProfile, User
 
 class TestSearchView(TestCase):
+    def testSearchExcludesBlockedProfiles(self):
+        viewer = User.objects.create_user(username='search-blocking-viewer')
+        MatrimonialProfile.objects.create(
+            user=viewer,
+            gender=Gender.MALE,
+            dateOfBirth='1990-01-01',
+            height=Height.H_170,
+            maritalStatus=MaritalStatus.SINGLE,
+            physicalStatus=PhysicalStatus.NORMAL,
+        )
+        blockedCandidate = User.objects.create_user(username='blocked-search-candidate')
+        blockedProfile = MatrimonialProfile.objects.create(
+            user=blockedCandidate,
+            gender=Gender.FEMALE,
+            dateOfBirth='1990-01-01',
+            height=Height.H_170,
+            maritalStatus=MaritalStatus.SINGLE,
+            physicalStatus=PhysicalStatus.NORMAL,
+        )
+        BlockedProfile.objects.create(
+            blocker=viewer,
+            blocked=blockedCandidate,
+            reason='Not a suitable match',
+        )
+        self.client.force_login(viewer)
+
+        response = self.client.get(reverse('core:search-view'))
+
+        self.assertEqual(response.status_code, 200)
+        returnedProfileIds = {
+            profile.pk for profile in response.context['profiles'].object_list
+        }
+        self.assertNotIn(blockedProfile.pk, returnedProfileIds)
+
     def testSearchExcludesInactiveProfiles(self):
         viewer = User.objects.create_user(username='search-viewer')
         MatrimonialProfile.objects.create(

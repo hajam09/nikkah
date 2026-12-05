@@ -22,6 +22,7 @@ from core.constants import (
 )
 from core.decorators import profile_required
 from core.forms import (
+    BlockedProfileForm,
     CareerProfileForm,
     EducationProfileForm,
     FamilyProfileForm,
@@ -173,11 +174,21 @@ def matchesView(request):
 @profile_required
 def profileView(request, pk):
     profile = get_object_or_404(service.getBaseMatches(request.user), pk=pk)
+    form = BlockedProfileForm(request.POST or None, blocker=request.user, blocked=profile.user)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(
+            request,
+            'This profile has been blocked.'
+        )
+        return redirect('core:matches-view')
+
     service.registerProfileView(request.user, profile.user)
     return render(request, 'core/profile.html', {
         'profile': profile,
         'previousProfile': None,
         'nextProfile': None,
+        'blockForm': form,
     })
 
 
