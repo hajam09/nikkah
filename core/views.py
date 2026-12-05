@@ -16,7 +16,6 @@ from core.constants import (
     USER_PROFILE_RELATIONS,
     PROFILE_SECTIONS,
     MATCHES_PANEL_SECTIONS,
-    MATRIMONIAL_PROFILE_RELATIONS,
     MATRIMONIAL_PROFILE_FIELD_FILTERS,
     MATRIMONIAL_PROFILE_BOOLEAN_FIELD_FILTERS,
     FIVE_OR_MORE_CHILDREN,
@@ -225,9 +224,10 @@ def settingsMatrimonialProfileView(request):
 
 
 @login_required
+@profile_required
 def settingsReligiousProfileView(request):
     profile = ReligiousProfile.objects.filter(user=request.user).first()
-    form = ReligiousProfileForm(request, request.POST or None, instance=profile)
+    form = ReligiousProfileForm(request.POST or None, instance=profile, gender=request.user.matrimonialProfile.gender)
     if request.method == 'POST' and form.is_valid():
         profile = form.save(commit=False)
         profile.user = request.user

@@ -161,10 +161,9 @@ class ReligiousProfileForm(NikkahForm):
             'description': 'Description',
         }
 
-    def __init__(self, request, *args, **kwargs):
+    def __init__(self, *args, gender, **kwargs):
         super().__init__(*args, **kwargs)
-        self.gender = request.user.matrimonialProfile.gender if hasattr(request.user, 'matrimonialProfile') else None
-        if self.gender == Gender.MALE:
+        if gender == Gender.MALE:
             self.fields.pop('hijabStatus', None)
             self.instance.hijabStatus = None
 
