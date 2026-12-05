@@ -53,16 +53,18 @@ def getBaseMatches(user):
 
 
 def getMatchesViewedUser(user):
-    return getBaseMatches(user).filter(user__profilesViewed__viewed=user)
+    return getBaseMatches(user).filter(user__profilesViewed__viewed=user).order_by(
+        '-user__profilesViewed__viewedAt', 'pk'
+    )
 
 
 def getMatchesViewedByUser(user):
-    return getBaseMatches(user).filter(user__profileViews__viewer=user)
+    return getBaseMatches(user).filter(user__profileViews__viewer=user).order_by('-user__profileViews__viewedAt', 'pk')
 
 
 def getMatchesJoinedRecently(user):
     last30Days = timezone.now() - timedelta(days=30)
-    return getBaseMatches(user).filter(user__createdAt__gte=last30Days)
+    return getBaseMatches(user).filter(user__createdAt__gte=last30Days).order_by('-user__createdAt', 'pk')
 
 
 def getMatchesVerified(user):

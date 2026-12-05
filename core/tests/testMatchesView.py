@@ -159,15 +159,73 @@ class TestMatchesView(TestCase):
         ProfileView.objects.create(viewer=self.singleUser, viewed=self.user)
         self.assertMatchResults('viewed-you', [self.singleProfile])
 
+    def testViewedYouOrdersByMostRecentView(self):
+        _, olderProfile = self.createCandidate('older-viewer')
+        _, newerProfile = self.createCandidate('newer-viewer')
+        olderView = ProfileView.objects.create(viewer=olderProfile.user, viewed=self.user)
+        singleView = ProfileView.objects.create(viewer=self.singleUser, viewed=self.user)
+        newerView = ProfileView.objects.create(viewer=newerProfile.user, viewed=self.user)
+        now = timezone.now()
+        ProfileView.objects.filter(pk=olderView.pk).update(viewedAt=now - timedelta(days=1))
+        ProfileView.objects.filter(pk=singleView.pk).update(viewedAt=now - timedelta(hours=1))
+        ProfileView.objects.filter(pk=newerView.pk).update(viewedAt=now)
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('core:matches-view'), {'match': 'viewed-you'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [profile.pk for profile in response.context['profiles'].object_list],
+            [newerProfile.pk, self.singleProfile.pk, olderProfile.pk],
+        )
+
     def testViewedByYouFilterReturnsProfilesTheUserViewed(self):
         ProfileView.objects.create(viewer=self.user, viewed=self.singleUser)
         self.assertMatchResults('viewed-by-you', [self.singleProfile])
+
+    def testViewedByYouOrdersByMostRecentView(self):
+        olderUser, olderProfile = self.createCandidate('older-viewed')
+        newerUser, newerProfile = self.createCandidate('newer-viewed')
+        olderView = ProfileView.objects.create(viewer=self.user, viewed=olderUser)
+        singleView = ProfileView.objects.create(viewer=self.user, viewed=self.singleUser)
+        newerView = ProfileView.objects.create(viewer=self.user, viewed=newerUser)
+        now = timezone.now()
+        ProfileView.objects.filter(pk=olderView.pk).update(viewedAt=now - timedelta(days=1))
+        ProfileView.objects.filter(pk=singleView.pk).update(viewedAt=now - timedelta(hours=1))
+        ProfileView.objects.filter(pk=newerView.pk).update(viewedAt=now)
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('core:matches-view'), {'match': 'viewed-by-you'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [profile.pk for profile in response.context['profiles'].object_list],
+            [newerProfile.pk, self.singleProfile.pk, olderProfile.pk],
+        )
 
     def testNewlyJoinedFilterExcludesOlderProfiles(self):
         User.objects.filter(pk=self.divorcedUser.pk).update(
             createdAt=timezone.now() - timedelta(days=31),
         )
         self.assertMatchResults('newly-joined', [self.singleProfile])
+
+    def testNewlyJoinedOrdersByNewestAccountFirst(self):
+        olderUser, olderProfile = self.createCandidate('older-join')
+        newerUser, newerProfile = self.createCandidate('newer-join')
+        now = timezone.now()
+        User.objects.filter(pk=self.singleUser.pk).update(createdAt=now - timedelta(hours=2))
+        User.objects.filter(pk=self.divorcedUser.pk).update(createdAt=now - timedelta(hours=3))
+        User.objects.filter(pk=olderUser.pk).update(createdAt=now - timedelta(days=1))
+        User.objects.filter(pk=newerUser.pk).update(createdAt=now)
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('core:matches-view'), {'match': 'newly-joined'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [profile.pk for profile in response.context['profiles'].object_list],
+            [newerProfile.pk, self.singleProfile.pk, self.divorcedProfile.pk, olderProfile.pk],
+        )
 
     def testVerifiedFilterReturnsVerifiedProfiles(self):
         self.singleUser.isVerified = True
