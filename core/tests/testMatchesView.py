@@ -51,6 +51,12 @@ class TestMatchesView(TestCase):
             Gender.MALE,
             MaritalStatus.SINGLE,
         )
+        self.inactiveUser = User.objects.create_user(username='inactive-match', is_active=False)
+        self.inactiveProfile = self.createMatrimonialProfile(
+            self.inactiveUser,
+            Gender.FEMALE,
+            MaritalStatus.SINGLE,
+        )
 
     def createMatrimonialProfile(self, user, gender, profileMaritalStatus, **kwargs):
         profileData = {
@@ -126,6 +132,16 @@ class TestMatchesView(TestCase):
             {profile.pk for profile in response.context['profiles'].object_list},
             {self.singleProfile.pk, self.divorcedProfile.pk},
         )
+
+    def testInactiveProfilesAreExcludedFromMatches(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('core:matches-view'))
+
+        returnedProfileIds = {
+            profile.pk for profile in response.context['profiles'].object_list
+        }
+        self.assertNotIn(self.inactiveProfile.pk, returnedProfileIds)
 
     def testUnknownCategoryFallsBackToBaseMatches(self):
         self.client.force_login(self.user)

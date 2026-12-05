@@ -1,5 +1,51 @@
 from django.test import TestCase
+from django.urls import reverse
 
+from core.choices import Gender, Height, MaritalStatus, PhysicalStatus
+from core.models import MatrimonialProfile, User
 
 class TestSearchView(TestCase):
-    pass
+    def testSearchExcludesInactiveProfiles(self):
+        viewer = User.objects.create_user(username='search-viewer')
+        MatrimonialProfile.objects.create(
+            user=viewer,
+            gender=Gender.MALE,
+            dateOfBirth='1990-01-01',
+            height=Height.H_170,
+            maritalStatus=MaritalStatus.SINGLE,
+            physicalStatus=PhysicalStatus.NORMAL,
+        )
+        activeCandidate = User.objects.create_user(username='active-candidate')
+        MatrimonialProfile.objects.create(
+            user=activeCandidate,
+            gender=Gender.FEMALE,
+            dateOfBirth='1990-01-01',
+            height=Height.H_170,
+            maritalStatus=MaritalStatus.SINGLE,
+            physicalStatus=PhysicalStatus.NORMAL,
+        )
+        inactiveCandidate = User.objects.create_user(
+            username='inactive-candidate',
+            is_active=False,
+        )
+        inactiveProfile = MatrimonialProfile.objects.create(
+            user=inactiveCandidate,
+            gender=Gender.FEMALE,
+            dateOfBirth='1990-01-01',
+            height=Height.H_170,
+            maritalStatus=MaritalStatus.SINGLE,
+            physicalStatus=PhysicalStatus.NORMAL,
+        )
+        self.client.force_login(viewer)
+
+        response = self.client.get(reverse('core:search-view'))
+
+        self.assertEqual(response.status_code, 200)
+        returnedProfileIds = {
+            profile.pk for profile in response.context['profiles'].object_list
+        }
+        self.assertIn(
+            MatrimonialProfile.objects.get(user=activeCandidate).pk,
+            returnedProfileIds,
+        )
+        self.assertNotIn(inactiveProfile.pk, returnedProfileIds)
