@@ -37,10 +37,14 @@ def getDateOfBirthFromAge(age):
 
 
 def getBaseMatches(user):
-    seed = user.pk * 7919 + timezone.localdate().toordinal()
+    ROTATION_PRIME = 1000003
+    day = timezone.localdate().toordinal()
+    multiplier = (user.pk * 7919 + day * 104729) % (ROTATION_PRIME - 1) + 1
+    offset = (user.pk * 15485863 + day * 32452843) % ROTATION_PRIME
+
     return MatrimonialProfile.objects.select_related(*MATRIMONIAL_PROFILE_RELATIONS).exclude(user=user).exclude(
         gender=user.matrimonialProfile.gender
-    ).annotate(rotation=Mod(F('pk') * 7919 + seed, 1000003)).order_by('rotation', 'pk')
+    ).annotate(rotation=Mod(F('pk') * multiplier + offset, ROTATION_PRIME)).order_by('rotation', 'pk')
 
 
 def getMatchesViewedUser(user):
