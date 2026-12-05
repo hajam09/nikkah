@@ -89,6 +89,26 @@ class NikkahForm(forms.ModelForm):
             field.widget.attrs['class'] = css
 
 
+class AnyChoiceMixin:
+    def clean(self):
+        cleaned_data = super().clean()
+
+        for name, field in self.fields.items():
+            if not isinstance(field.widget, forms.SelectMultiple):
+                continue
+
+            selected = cleaned_data.get(name, [])
+            realChoices = {
+                value for value, _ in field.choices
+                if value != ANY_PREFERENCE
+            }
+
+            if ANY_PREFERENCE in selected or realChoices.issubset(selected):
+                cleaned_data[name] = []
+
+        return cleaned_data
+
+
 class MatrimonialProfileForm(NikkahForm):
     languages = forms.MultipleChoiceField(
         choices=Language.choices,
@@ -265,7 +285,7 @@ class WaliProfileForm(NikkahForm):
         self.fields['isVerified'].disabled = True
 
 
-class PartnerPreferenceForm(NikkahForm):
+class PartnerPreferenceForm(AnyChoiceMixin, NikkahForm):
     ANY_CHOICE = ((ANY_PREFERENCE, 'Any'),)
     AGE_CHOICES = (('', 'Any'),) + NIKKAH_AGE_CHOICES
     HEIGHT_CHOICES = (('', 'Any'),) + tuple(Height.choices)
@@ -336,26 +356,7 @@ class PartnerPreferenceForm(NikkahForm):
             if isinstance(field.widget, forms.SelectMultiple) and not self.is_bound and not self.initial.get(name):
                 self.initial[name] = [self.ANY_CHOICE[0][0]]
 
-    def clean(self):
-        cleaned_data = super().clean()
-
-        for name, field in self.fields.items():
-            if not isinstance(field.widget, forms.SelectMultiple):
-                continue
-
-            selected = cleaned_data.get(name, [])
-            realChoices = {
-                value for value, _ in field.choices
-                if value != self.ANY_CHOICE[0][0]
-            }
-
-            if self.ANY_CHOICE[0][0] in selected or realChoices.issubset(selected):
-                cleaned_data[name] = []
-
-        return cleaned_data
-
-
-class ProfileSearchForm(forms.Form):
+class ProfileSearchForm(AnyChoiceMixin, forms.Form):
     ANY_CHOICE = ((ANY_PREFERENCE, 'Any'),)
     AGE_CHOICES = (('', 'Any'),) + NIKKAH_AGE_CHOICES
     HEIGHT_CHOICES = (('', 'Any'),) + tuple(Height.choices)
@@ -504,20 +505,5 @@ class ProfileSearchForm(forms.Form):
             'maxHeight',
             'Maximum height must be greater than or equal to minimum height.',
         )
-
-        # Handle Any selections
-        for name, field in self.fields.items():
-            if not isinstance(field.widget, forms.SelectMultiple):
-                continue
-
-            selected = cleaned_data.get(name, [])
-
-            realChoices = {
-                value for value, _ in field.choices
-                if value != self.ANY_CHOICE[0][0]
-            }
-
-            if self.ANY_CHOICE[0][0] in selected or realChoices.issubset(selected):
-                cleaned_data[name] = []
 
         return cleaned_data
