@@ -75,7 +75,7 @@ def getMatchesViewedByUser(user):
 
 def getMatchesJoinedRecently(user):
     last30Days = timezone.now() - timedelta(days=30)
-    return getBaseMatches(user).filter(user__createdAt__gte=last30Days).order_by('-user__createdAt', 'pk')
+    return getBaseMatches(user).filter(user__date_joined__gte=last30Days).order_by('-user__date_joined', 'pk')
 
 
 def getMatchesVerified(user):

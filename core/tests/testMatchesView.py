@@ -205,7 +205,7 @@ class TestMatchesView(TestCase):
 
     def testNewlyJoinedFilterExcludesOlderProfiles(self):
         User.objects.filter(pk=self.divorcedUser.pk).update(
-            createdAt=timezone.now() - timedelta(days=31),
+            date_joined=timezone.now() - timedelta(days=31),
         )
         self.assertMatchResults('newly-joined', [self.singleProfile])
 
@@ -213,10 +213,10 @@ class TestMatchesView(TestCase):
         olderUser, olderProfile = self.createCandidate('older-join')
         newerUser, newerProfile = self.createCandidate('newer-join')
         now = timezone.now()
-        User.objects.filter(pk=self.singleUser.pk).update(createdAt=now - timedelta(hours=2))
-        User.objects.filter(pk=self.divorcedUser.pk).update(createdAt=now - timedelta(hours=3))
-        User.objects.filter(pk=olderUser.pk).update(createdAt=now - timedelta(days=1))
-        User.objects.filter(pk=newerUser.pk).update(createdAt=now)
+        User.objects.filter(pk=self.singleUser.pk).update(date_joined=now - timedelta(hours=2))
+        User.objects.filter(pk=self.divorcedUser.pk).update(date_joined=now - timedelta(hours=3))
+        User.objects.filter(pk=olderUser.pk).update(date_joined=now - timedelta(days=1))
+        User.objects.filter(pk=newerUser.pk).update(date_joined=now)
         self.client.force_login(self.user)
 
         response = self.client.get(reverse('core:matches-view'), {'match': 'newly-joined'})

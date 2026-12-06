@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import UserCreationForm
 
 from core.models import (
     CareerProfile,
@@ -17,7 +19,26 @@ from core.models import (
 
 
 @admin.register(User)
-class UserAdmin(admin.ModelAdmin):
+class NikkahUserAdmin(UserAdmin):
+    class UserAdminCreationForm(UserCreationForm):
+        class Meta(UserCreationForm.Meta):
+            model = User
+            fields = ('username', 'email', 'first_name', 'last_name', 'phone', 'isVerified')
+
+    add_form = UserAdminCreationForm
+    fieldsets = (
+        (None, {'fields': ('username', 'password')}),
+        ('Personal info', {'fields': ('first_name', 'last_name', 'email', 'phone', 'isVerified')}),
+        ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
+        ('Important dates', {'fields': ('last_login', 'date_joined', 'updatedAt')}),
+    )
+    add_fieldsets = (
+        (None, {
+            'classes': ('wide',),
+            'fields': ('username', 'email', 'first_name', 'last_name', 'phone', 'isVerified', 'password1', 'password2'),
+        }),
+    )
+
     list_display = (
         'username',
         'email',
@@ -26,7 +47,7 @@ class UserAdmin(admin.ModelAdmin):
         'phone',
         'isVerified',
         'is_active',
-        'createdAt',
+        'date_joined',
     )
     list_filter = (
         'isVerified',
@@ -42,9 +63,9 @@ class UserAdmin(admin.ModelAdmin):
         'last_name',
         'phone',
     )
-    ordering = ('-createdAt',)
+    ordering = ('-date_joined',)
     list_per_page = 25
-    readonly_fields = ('createdAt', 'updatedAt')
+    readonly_fields = ('last_login', 'date_joined', 'updatedAt')
 
 
 @admin.register(MatrimonialProfile)

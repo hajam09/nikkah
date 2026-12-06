@@ -125,7 +125,7 @@ def searchView(request):
 
         if filters['profileCreated']:
             days = int(filters['profileCreated'])
-            profiles = profiles.filter(user__createdAt__date__gte=timezone.localdate() - timedelta(days=days - 1))
+            profiles = profiles.filter(user__date_joined__date__gte=timezone.localdate() - timedelta(days=days - 1))
 
         if filters['verified']:
             profiles = profiles.filter(user__isVerified=True)

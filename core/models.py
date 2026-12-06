@@ -29,7 +29,6 @@ from core.choices import (
 class User(AbstractUser):
     phone = models.CharField(max_length=15, blank=True)
     isVerified = models.BooleanField(default=False)
-    createdAt = models.DateTimeField(auto_now_add=True)
     updatedAt = models.DateTimeField(auto_now=True)
 
     USERNAME_FIELD = 'username'
