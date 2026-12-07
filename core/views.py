@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from core import service
 from core.choices import Gender
@@ -175,26 +176,14 @@ def matchesView(request):
 @profile_required
 def profileView(request, pk):
     profile = get_object_or_404(service.getBaseMatches(request.user), pk=pk)
-    blockedProfile = BlockedProfile.objects.filter(blocker=request.user, blocked=profile.user).first()
-    action = request.GET.get('action')
-
-    form = BlockedProfileForm(
-        request.POST if request.method == 'POST' and action == 'BLOCK' else None,
-        blocker=request.user,
-        blocked=profile.user,
-        instance=blockedProfile,
-    )
-
-    if request.method == 'POST':
-        if action == 'BLOCK' and form.is_valid():
-            form.save()
-        elif action == 'UNBLOCK' and blockedProfile:
-            form.delete()
-            messages.success(
-                request,
-                'This profile has been unblocked.'
-            )
-        return redirect('core:profile-view', pk=pk)
+    form = BlockedProfileForm(request.POST or None, blocker=request.user, blocked=profile.user)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(
+            request,
+            'This profile has been blocked.'
+        )
+        return redirect('core:matches-view')
 
     service.registerProfileView(request.user, profile.user)
     return render(request, 'core/profile.html', {
@@ -358,3 +347,24 @@ def partnerPreferenceSettingsView(request):
         )
         return redirect('core:settings-preferences')
     return render(request, 'core/settings/settings-partner-preference.html', {'form': form})
+
+
+@login_required
+def settingsBlockedProfilesView(request):
+    blockedProfiles = BlockedProfile.objects.filter(blocker=request.user).select_related('blocked').order_by(
+        '-createdAt')
+    return render(request, 'core/settings/settings-blocked-profiles.html', {
+        'blockedProfiles': blockedProfiles
+    })
+
+
+@login_required
+@require_POST
+def unblockProfileRequest(request, pk):
+    blockedProfile = get_object_or_404(BlockedProfile, pk=pk, blocker=request.user)
+    blockedProfile.delete()
+    messages.success(
+        request,
+        'This profile has been unblocked.'
+    )
+    return redirect('core:settings-blocked')

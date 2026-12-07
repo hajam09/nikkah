@@ -50,7 +50,6 @@ def getBaseMatches(user):
 
     blockedPair = BlockedProfile.objects.filter(
         (Q(blocker=user, blocked=OuterRef('user')) | Q(blocked=user, blocker=OuterRef('user'))),
-        createdAt__lte=timezone.now() - timedelta(hours=24),
     )
 
     return (

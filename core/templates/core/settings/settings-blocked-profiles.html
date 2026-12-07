@@ -1,0 +1,26 @@
+{% extends "core/settings/base.html" %}
+
+{% block title %}Nikkah - Blocked Profiles{% endblock %}
+
+{% block settings_content %}
+    <h1 class="h3 mb-4">Blocked profiles</h1>
+    {% if blockedProfiles %}
+        <div class="list-group">
+            {% for blockedProfile in blockedProfiles %}
+                <div class="list-group-item d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <div>
+                        <h2 class="h6 mb-1">{{ blockedProfile.blocked.first_name|default:blockedProfile.blocked.username }}</h2>
+                        <p class="mb-1">{{ blockedProfile.get_reason_display }}</p>
+                        <small class="text-muted">Blocked {{ blockedProfile.createdAt|date:"N j, Y" }}</small>
+                    </div>
+                    <form method="post" action="{% url 'core:unblock-profile' blockedProfile.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-outline-secondary btn-sm" type="submit">Unblock</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted mb-0">You haven't blocked any profiles.</p>
+    {% endif %}
+{% endblock %}

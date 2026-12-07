@@ -7,6 +7,7 @@ from core.views import (
     searchView,
     matchesView,
     profileView,
+    settingsBlockedProfilesView,
     settingsPersonalProfileView,
     UserPasswordChangeView,
     settingsMatrimonialProfileView,
@@ -17,6 +18,7 @@ from core.views import (
     settingsFamilyProfileView,
     settingsWaliProfileView,
     partnerPreferenceSettingsView,
+    unblockProfileRequest,
 )
 
 app_name = 'core'
@@ -28,6 +30,7 @@ urlpatterns = [
     path('search/', searchView, name='search-view'),
     path('matches/', matchesView, name='matches-view'),
     path('profile/<int:pk>/', profileView, name='profile-view'),
+    path('settings/blocked/', settingsBlockedProfilesView, name='settings-blocked'),
     path('settings/personal/', settingsPersonalProfileView, name='settings-personal'),
     path('settings/password/', UserPasswordChangeView.as_view(), name='settings-password'),
     path('settings/matrimonial/', settingsMatrimonialProfileView, name='settings-matrimonial'),
@@ -38,4 +41,6 @@ urlpatterns = [
     path('settings/family/', settingsFamilyProfileView, name='settings-family'),
     path('settings/wali/', settingsWaliProfileView, name='settings-wali'),
     path('settings/preferences/', partnerPreferenceSettingsView, name='settings-preferences'),
+
+    path('profile/<int:pk>/unblock/', unblockProfileRequest, name='unblock-profile'),
 ]

@@ -1,6 +1,3 @@
-import math
-from datetime import timedelta
-
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -175,22 +172,6 @@ class BlockedProfile(models.Model):
     blocked = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blockedBy')
     reason = models.CharField(max_length=30, choices=BlockReason.choices)
     createdAt = models.DateTimeField(auto_now_add=True)
-
-    @property
-    def remainingTime(self):
-        secondsRemaining = (self.createdAt + timedelta(hours=24) - timezone.now()).total_seconds()
-        remainingSeconds = max(0, math.ceil(secondsRemaining))
-        hours, remainder = divmod(remainingSeconds, 3600)
-        minutes = (remainder + 59) // 60
-        if minutes == 60:
-            hours += 1
-            minutes = 0
-        return ' and '.join(
-            value for value in (
-                f'{hours} hour{"s" if hours != 1 else ""}' if hours else '',
-                f'{minutes} minute{"s" if minutes != 1 else ""}' if minutes else '',
-            ) if value
-        ) or 'less than a minute'
 
 # class ProfileVerification(models.Model):
 #     class VerificationType(models.TextChoices):

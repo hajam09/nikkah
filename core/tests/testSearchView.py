@@ -1,8 +1,5 @@
-from datetime import timedelta
-
 from django.test import TestCase
 from django.urls import reverse
-from django.utils import timezone
 
 from core.choices import BlockReason, Gender, Height, MaritalStatus, PhysicalStatus
 from core.models import BlockedProfile, MatrimonialProfile, User
@@ -27,13 +24,10 @@ class TestSearchView(TestCase):
             maritalStatus=MaritalStatus.SINGLE,
             physicalStatus=PhysicalStatus.NORMAL,
         )
-        blockedProfile = BlockedProfile.objects.create(
+        BlockedProfile.objects.create(
             blocker=viewer,
             blocked=blockedCandidate,
             reason=BlockReason.NOT_INTERESTED,
-        )
-        BlockedProfile.objects.filter(pk=blockedProfile.pk).update(
-            createdAt=timezone.now() - timedelta(hours=24),
         )
         self.client.force_login(viewer)
 

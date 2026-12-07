@@ -101,6 +101,7 @@ SETTINGS_PANEL = [
     ('Family profile', 'core:settings-family'),
     ('Wali profile', 'core:settings-wali'),
     ('Partner preferences', 'core:settings-preferences'),
+    ('Blocked profiles', 'core:settings-blocked'),
 ]
 
 COUNTRY_CHOICES = tuple((name, name) for _, name in countries)
