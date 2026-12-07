@@ -1,6 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
+from core.api import toggleShortlistRequest
 from core.views import (
     indexView,
     UserLoginView,
@@ -42,5 +43,6 @@ urlpatterns = [
     path('settings/wali/', settingsWaliProfileView, name='settings-wali'),
     path('settings/preferences/', partnerPreferenceSettingsView, name='settings-preferences'),
 
-    path('profile/<int:pk>/unblock/', unblockProfileRequest, name='unblock-profile'),
+    path('profile/<int:pk>/unblock/', unblockProfileRequest, name='profile-unblock'),
+    path('profile/<int:pk>/shortlist/', toggleShortlistRequest, name='profile-shortlist'),
 ]

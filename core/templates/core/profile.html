@@ -39,7 +39,16 @@
                     <p class="profile-username">{{ profile.user.username }}</p>
                 </div>
                 <div class="profile-summary-actions">
-                    <button type="button" class="icon-action" aria-label="Shortlist"><i class="bi bi-bookmark"></i></button>
+                    <button
+                        type="button"
+                        class="icon-action shortlist-toggle"
+                        data-shortlist-url="{% url 'core:profile-shortlist' profile.user.pk %}"
+                        data-shortlisted="{% if profile.isShortlisted %}true{% else %}false{% endif %}"
+                        aria-label="{% if profile.isShortlisted %}Remove from shortlist{% else %}Add to shortlist{% endif %}"
+                        aria-pressed="{{ profile.isShortlisted|yesno:'true,false' }}"
+                    >
+                        <i class="bi {% if profile.isShortlisted %}bi-bookmark-fill{% else %}bi-bookmark{% endif %}" aria-hidden="true"></i>
+                    </button>
                     <div class="dropdown">
                         <button type="button" class="icon-action dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More options">
                             <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>

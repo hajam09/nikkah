@@ -84,8 +84,8 @@ class TestSettingsBlockedProfilesView(TestCase):
 
 class TestUnblockProfileRequest(TestCase):
     def setUp(self):
-        self.blocker = User.objects.create_user(username='unblock-profile-owner')
-        self.blocked = User.objects.create_user(username='unblock-profile-target')
+        self.blocker = User.objects.create_user(username='profile-unblock-owner')
+        self.blocked = User.objects.create_user(username='profile-unblock-target')
         self.blockedProfile = BlockedProfile.objects.create(
             blocker=self.blocker,
             blocked=self.blocked,
@@ -95,7 +95,7 @@ class TestUnblockProfileRequest(TestCase):
 
     def testPostDeletesBlockedProfileAndRedirectsToSettings(self):
         response = self.client.post(
-            reverse('core:unblock-profile', args=[self.blockedProfile.pk]),
+            reverse('core:profile-unblock', args=[self.blockedProfile.pk]),
             follow=True,
         )
 
@@ -105,7 +105,7 @@ class TestUnblockProfileRequest(TestCase):
 
     def testGetDoesNotUnblockProfile(self):
         response = self.client.get(
-            reverse('core:unblock-profile', args=[self.blockedProfile.pk]),
+            reverse('core:profile-unblock', args=[self.blockedProfile.pk]),
         )
 
         self.assertEqual(response.status_code, 405)
@@ -116,7 +116,7 @@ class TestUnblockProfileRequest(TestCase):
         self.client.force_login(anotherUser)
 
         response = self.client.post(
-            reverse('core:unblock-profile', args=[self.blockedProfile.pk]),
+            reverse('core:profile-unblock', args=[self.blockedProfile.pk]),
         )
 
         self.assertEqual(response.status_code, 404)
@@ -126,11 +126,11 @@ class TestUnblockProfileRequest(TestCase):
         self.client.logout()
 
         response = self.client.post(
-            reverse('core:unblock-profile', args=[self.blockedProfile.pk]),
+            reverse('core:profile-unblock', args=[self.blockedProfile.pk]),
         )
 
         self.assertRedirects(
             response,
-            f"{reverse('core:login-view')}?next={reverse('core:unblock-profile', args=[self.blockedProfile.pk])}",
+            f"{reverse('core:login-view')}?next={reverse('core:profile-unblock', args=[self.blockedProfile.pk])}",
             fetch_redirect_response=False,
         )

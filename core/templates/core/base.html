@@ -40,11 +40,13 @@
                 <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>
             {% endfor %}
         {% endif %}
+        <div id="shortlist-status" class="alert alert-success d-none" role="status" aria-live="polite"></div>
         {% block content %}{% endblock %}
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
             crossorigin="anonymous"></script>
+    <script src="{% static 'js/shortlist.js' %}" defer></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

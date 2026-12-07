@@ -688,6 +688,14 @@ body {
     color: #18b76a;
 }
 
+.profile-actions .shortlist-toggle {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #6c757d;
+    font-size: 21px;
+}
+
 .profile-meta {
     display: flex;
     flex-wrap: wrap;

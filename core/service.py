@@ -24,6 +24,7 @@ from core.models import (
     PartnerPreference,
     ProfileView,
     ReligiousProfile,
+    Shortlist,
 )
 
 
@@ -58,8 +59,19 @@ def getBaseMatches(user):
         .filter(~Exists(blockedPair))
         .exclude(user=user)
         .exclude(gender=user.matrimonialProfile.gender)
+        .annotate(isShortlisted=Exists(Shortlist.objects.filter(user=user, profile=OuterRef('user'))))
         .annotate(rotation=Mod(F('pk') * multiplier + offset, ROTATION_PRIME))
         .order_by('rotation', 'pk')
+    )
+
+
+def getMatchesShortlistedByUser(user):
+    return getBaseMatches(user).filter(user__shortlistedBy__user=user).order_by('-user__shortlistedBy__createdAt', 'pk')
+
+
+def getMatchesShortlistedUser(user):
+    return getBaseMatches(user).filter(user__shortlistedProfiles__profile=user).order_by(
+        '-user__shortlistedProfiles__createdAt', 'pk'
     )
 
 
@@ -346,6 +358,8 @@ def registerProfileView(viewer, viewed):
 
 
 MATCHES_FILTER_FUNCTIONS = {
+    'shortlisted-by-you': getMatchesShortlistedByUser,
+    'shortlisted-you': getMatchesShortlistedUser,
     'viewed-you': getMatchesViewedUser,
     'viewed-by-you': getMatchesViewedByUser,
     'newly-joined': getMatchesJoinedRecently,

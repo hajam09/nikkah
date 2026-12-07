@@ -198,12 +198,15 @@
                     window.location.href = card.dataset.profileUrl;
                 };
                 card.addEventListener('click', function (event) {
-                    if (event.target.closest('.call-button, .message-button, a[href^="tel:"], a[href^="mailto:"]')) {
+                    if (event.target.closest('.shortlist-toggle, .call-button, .message-button, a[href^="tel:"], a[href^="mailto:"]')) {
                         return;
                     }
                     openProfile();
                 });
                 card.addEventListener('keydown', function (event) {
+                    if (event.target.closest('button, a, input, select, textarea')) {
+                        return;
+                    }
                     if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
                         openProfile();

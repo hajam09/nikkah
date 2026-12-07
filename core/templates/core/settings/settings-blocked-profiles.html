@@ -13,7 +13,7 @@
                         <p class="mb-1">{{ blockedProfile.get_reason_display }}</p>
                         <small class="text-muted">Blocked {{ blockedProfile.createdAt|date:"N j, Y" }}</small>
                     </div>
-                    <form method="post" action="{% url 'core:unblock-profile' blockedProfile.pk %}">
+                    <form method="post" action="{% url 'core:profile-unblock' blockedProfile.pk %}">
                         {% csrf_token %}
                         <button class="btn btn-outline-secondary btn-sm" type="submit">Unblock</button>
                     </form>

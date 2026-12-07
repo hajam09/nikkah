@@ -23,6 +23,17 @@
             </div>
 
             <div class="profile-actions">
+                <button
+                    type="button"
+                    class="shortlist-toggle icon-action"
+                    data-shortlist-url="{% url 'core:profile-shortlist' profile.user.pk %}"
+                    data-shortlisted="{% if profile.isShortlisted %}true{% else %}false{% endif %}"
+                    aria-label="{% if profile.isShortlisted %}Remove from shortlist{% else %}Add to shortlist{% endif %}"
+                    aria-pressed="{{ profile.isShortlisted|yesno:'true,false' }}"
+                    title="{% if profile.isShortlisted %}Remove from shortlist{% else %}Add to shortlist{% endif %}"
+                >
+                    <i class="bi {% if profile.isShortlisted %}bi-bookmark-fill{% else %}bi-bookmark{% endif %}" aria-hidden="true"></i>
+                </button>
                 <a href="tel:{{ profile.user.phone|default:'' }}" aria-label="Call">
                     <i class="bi bi-telephone"></i>
                 </a>

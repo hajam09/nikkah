@@ -23,6 +23,7 @@ from core.models import (
     PartnerPreference,
     ProfileView,
     ReligiousProfile,
+    Shortlist,
     User,
 )
 from core.service import getDateOfBirthFromAge
@@ -182,6 +183,16 @@ class TestMatchesView(TestCase):
     def testViewedByYouFilterReturnsProfilesTheUserViewed(self):
         ProfileView.objects.create(viewer=self.user, viewed=self.singleUser)
         self.assertMatchResults('viewed-by-you', [self.singleProfile])
+
+    def testShortlistedByYouFilterReturnsProfilesTheUserShortlisted(self):
+        Shortlist.objects.create(user=self.user, profile=self.singleUser)
+        Shortlist.objects.create(user=self.user, profile=self.divorcedUser)
+        self.assertMatchResults('shortlisted-by-you', [self.singleProfile, self.divorcedProfile])
+
+    def testShortlistedYouFilterReturnsProfilesWhoShortlistedTheUser(self):
+        Shortlist.objects.create(user=self.singleUser, profile=self.user)
+        Shortlist.objects.create(user=self.divorcedUser, profile=self.user)
+        self.assertMatchResults('shortlisted-you', [self.singleProfile, self.divorcedProfile])
 
     def testViewedByYouOrdersByMostRecentView(self):
         olderUser, olderProfile = self.createCandidate('older-viewed')
