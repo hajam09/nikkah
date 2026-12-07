@@ -37,6 +37,7 @@ from core.forms import (
     WaliProfileForm, )
 from core.models import (
     CareerProfile,
+    BlockedProfile,
     EducationProfile,
     FamilyProfile,
     MatrimonialProfile,
@@ -174,21 +175,33 @@ def matchesView(request):
 @profile_required
 def profileView(request, pk):
     profile = get_object_or_404(service.getBaseMatches(request.user), pk=pk)
-    form = BlockedProfileForm(request.POST or None, blocker=request.user, blocked=profile.user)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(
-            request,
-            'This profile has been blocked.'
-        )
-        return redirect('core:matches-view')
+    blockedProfile = BlockedProfile.objects.filter(blocker=request.user, blocked=profile.user).first()
+    action = request.GET.get('action')
+
+    form = BlockedProfileForm(
+        request.POST if request.method == 'POST' and action == 'BLOCK' else None,
+        blocker=request.user,
+        blocked=profile.user,
+        instance=blockedProfile,
+    )
+
+    if request.method == 'POST':
+        if action == 'BLOCK' and form.is_valid():
+            form.save()
+        elif action == 'UNBLOCK' and blockedProfile:
+            form.delete()
+            messages.success(
+                request,
+                'This profile has been unblocked.'
+            )
+        return redirect('core:profile-view', pk=pk)
 
     service.registerProfileView(request.user, profile.user)
     return render(request, 'core/profile.html', {
         'profile': profile,
         'previousProfile': None,
         'nextProfile': None,
-        'blockForm': form,
+        'blockForm': form
     })
 
 

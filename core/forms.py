@@ -390,6 +390,10 @@ class BlockedProfileForm(forms.ModelForm):
             self.save_m2m()
         return instance
 
+    def delete(self):
+        if self.instance.pk:
+            self.instance.delete()
+
 
 class ProfileSearchForm(AnyChoiceMixin, forms.Form):
     ANY_CHOICE = ((ANY_PREFERENCE, 'Any'),)
