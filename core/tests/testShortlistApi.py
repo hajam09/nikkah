@@ -93,6 +93,12 @@ class TestShortlistApi(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertFalse(Shortlist.objects.exists())
 
+    def testCannotShortlistOwnProfile(self):
+        response = self.client.post(reverse('core:profile-shortlist', args=[self.user.pk]))
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(Shortlist.objects.exists())
+
     def testProfileAndMatchViewsRenderShortlistedState(self):
         Shortlist.objects.create(user=self.user, profile=self.profileUser)
 

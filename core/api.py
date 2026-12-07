@@ -10,15 +10,15 @@ from core.models import Shortlist
 @login_required
 @require_POST
 def toggleShortlistRequest(request, pk):
-    user = get_object_or_404(get_user_model(), id=pk)
-    shortlist = Shortlist.objects.filter(user=request.user, profile=user).first()
+    profile = get_object_or_404(get_user_model().objects.exclude(id=request.user.pk), id=pk)
+    shortlist = Shortlist.objects.filter(user=request.user, profile=profile).first()
 
     if shortlist:
         shortlist.delete()
         shortlisted = False
         message = 'Profile removed from your shortlist.'
     else:
-        Shortlist.objects.create(user=request.user, profile=user)
+        Shortlist.objects.create(user=request.user, profile=profile)
         shortlisted = True
         message = 'Profile has been shortlisted.'
 
