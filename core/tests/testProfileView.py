@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from core.choices import Gender, Height, MaritalStatus, PhysicalStatus
+from core.choices import BlockReason, Gender, Height, MaritalStatus, PhysicalStatus
 from core.models import BlockedProfile, MatrimonialProfile, User
 
 
@@ -58,28 +58,30 @@ class TestProfileView(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('blockForm', response.context)
         self.assertContains(response, 'blockProfileModal')
+        self.assertContains(response, '<select')
+        self.assertContains(response, 'Inappropriate behaviour')
 
     def testPostBlocksProfileWithReason(self):
         response = self.client.post(
             self.profileUrl('BLOCK'),
-            {'reason': 'Inappropriate messages'},
+            {'reason': BlockReason.HARASSMENT},
             follow=True,
         )
 
         self.assertRedirects(response, self.profileUrl())
         self.assertContains(response, 'This profile will be blocked in')
-        self.assertEqual(response.context['blockForm'].instance.reason, 'Inappropriate messages')
+        self.assertEqual(response.context['blockForm'].instance.reason, BlockReason.HARASSMENT)
         self.assertTrue(BlockedProfile.objects.filter(
             blocker=self.viewer,
             blocked=self.candidate,
-            reason='Inappropriate messages',
+            reason=BlockReason.HARASSMENT,
         ).exists())
 
     def testRecentlyBlockedProfileCanBeUnblocked(self):
         blockedProfile = BlockedProfile.objects.create(
             blocker=self.viewer,
             blocked=self.candidate,
-            reason='Changed my mind',
+            reason=BlockReason.NOT_INTERESTED,
         )
 
         response = self.client.get(self.profileUrl())
@@ -101,7 +103,7 @@ class TestProfileView(TestCase):
     def testPostWithInvalidReasonDoesNotBlockProfile(self):
         response = self.client.post(
             self.profileUrl('BLOCK'),
-            {'reason': ''},
+            {'reason': 'UNRECOGNIZED_REASON'},
         )
 
         self.assertRedirects(response, self.profileUrl())
@@ -110,7 +112,7 @@ class TestProfileView(TestCase):
     def testPostWithoutActionRedirectsWithoutChangingBlockState(self):
         response = self.client.post(
             self.profileUrl(),
-            {'reason': 'Inappropriate messages'},
+            {'reason': BlockReason.HARASSMENT},
         )
 
         self.assertRedirects(response, self.profileUrl())
@@ -120,7 +122,7 @@ class TestProfileView(TestCase):
         blockedProfile = BlockedProfile.objects.create(
             blocker=self.viewer,
             blocked=self.candidate,
-            reason='Not a suitable match',
+            reason=BlockReason.NOT_INTERESTED,
         )
         BlockedProfile.objects.filter(pk=blockedProfile.pk).update(
             createdAt=timezone.now() - timedelta(hours=24),
@@ -138,7 +140,7 @@ class TestProfileView(TestCase):
         BlockedProfile.objects.create(
             blocker=self.viewer,
             blocked=self.candidate,
-            reason='Not a suitable match',
+            reason=BlockReason.NOT_INTERESTED,
         )
 
         response = self.client.get(reverse('core:matches-view'))
@@ -153,7 +155,7 @@ class TestProfileView(TestCase):
         blockedProfile = BlockedProfile.objects.create(
             blocker=self.viewer,
             blocked=self.candidate,
-            reason='Not a suitable match',
+            reason=BlockReason.NOT_INTERESTED,
         )
         BlockedProfile.objects.filter(pk=blockedProfile.pk).update(
             createdAt=timezone.now() - timedelta(hours=24),
@@ -167,7 +169,7 @@ class TestProfileView(TestCase):
         BlockedProfile.objects.create(
             blocker=self.candidate,
             blocked=self.viewer,
-            reason='Privacy',
+            reason=BlockReason.UNWANTED_CONTACT,
         )
 
         response = self.client.get(reverse('core:profile-view', args=[self.candidateProfile.pk]))
@@ -178,7 +180,7 @@ class TestProfileView(TestCase):
         blockedProfile = BlockedProfile.objects.create(
             blocker=self.candidate,
             blocked=self.viewer,
-            reason='Privacy',
+            reason=BlockReason.UNWANTED_CONTACT,
         )
         BlockedProfile.objects.filter(pk=blockedProfile.pk).update(
             createdAt=timezone.now() - timedelta(hours=24),

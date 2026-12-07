@@ -15,6 +15,16 @@ class Gender(TextChoices):
     FEMALE = 'FEMALE', 'Female'
 
 
+class BlockReason(TextChoices):
+    NOT_INTERESTED = 'NOT_INTERESTED', 'Not interested'
+    INAPPROPRIATE_BEHAVIOUR = 'INAPPROPRIATE_BEHAVIOUR', 'Inappropriate behaviour'
+    FAKE_PROFILE = 'FAKE_PROFILE', 'Fake profile'
+    SUSPICIOUS_ACTIVITY = 'SUSPICIOUS_ACTIVITY', 'Suspicious activity'
+    HARASSMENT = 'HARASSMENT', 'Harassment'
+    UNWANTED_CONTACT = 'UNWANTED_CONTACT', 'Unwanted contact'
+    OTHER = 'OTHER', 'Other'
+
+
 class Height(IntegerChoices):
     H_122 = 122, '4\'0" (122 cm)'
     H_124 = 124, '4\'1" (124 cm)'

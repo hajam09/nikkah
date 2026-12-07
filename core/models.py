@@ -7,6 +7,7 @@ from django.db import models
 from django.utils import timezone
 
 from core.choices import (
+    BlockReason,
     CreatedBy,
     EatingHabit,
     EducationLevel,
@@ -172,7 +173,7 @@ class ProfileView(models.Model):
 class BlockedProfile(models.Model):
     blocker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blockedProfiles')
     blocked = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blockedBy')
-    reason = models.CharField(max_length=255, blank=True)
+    reason = models.CharField(max_length=30, choices=BlockReason.choices)
     createdAt = models.DateTimeField(auto_now_add=True)
 
     @property

@@ -10,6 +10,7 @@ from django_countries import countries
 from faker import Faker
 
 from core.choices import (
+    BlockReason,
     CreatedBy,
     EatingHabit,
     EducationLevel,
@@ -329,7 +330,7 @@ class Command(BaseCommand):
                     blocked_profiles.append(BlockedProfile(
                         blocker=user,
                         blocked=blocked_user,
-                        reason=self.faker.sentence()[:255],
+                        reason=random.choice(BlockReason.values),
                     ))
 
         MatrimonialProfile.objects.bulk_create(matrimonial_profiles)

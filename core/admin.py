@@ -298,7 +298,7 @@ class ProfileViewAdmin(admin.ModelAdmin):
 
 @admin.register(BlockedProfile)
 class BlockedProfileAdmin(admin.ModelAdmin):
-    list_display = ('blocker', 'blocked', 'reason', 'createdAt')
+    list_display = ('blocker', 'blocked', 'reason_label', 'createdAt')
     search_fields = (
         'blocker__username',
         'blocker__email',
@@ -306,5 +306,10 @@ class BlockedProfileAdmin(admin.ModelAdmin):
         'blocked__email',
         'reason',
     )
+    list_filter = ('reason',)
     list_select_related = ('blocker', 'blocked')
     date_hierarchy = 'createdAt'
+
+    @admin.display(description='Reason')
+    def reason_label(self, obj):
+        return obj.get_reason_display()

@@ -359,22 +359,13 @@ class PartnerPreferenceForm(AnyChoiceMixin, NikkahForm):
 
 
 class BlockedProfileForm(forms.ModelForm):
-    reason = forms.CharField(
-        label='Why are you blocking this profile?',
-        min_length=3,
-        max_length=255,
-        strip=True,
-        widget=forms.Textarea(attrs={
-            'class': 'form-control',
-            'rows': 3,
-            'maxlength': 255,
-            'placeholder': 'Please share a brief reason...',
-        })
-    )
-
     class Meta:
         model = BlockedProfile
         fields = ('reason',)
+        labels = {'reason': 'Why are you blocking this profile?'}
+        widgets = {
+            'reason': forms.Select(attrs={'class': 'form-select'}),
+        }
 
     def __init__(self, *args, blocker, blocked, **kwargs):
         super().__init__(*args, **kwargs)
