@@ -16,6 +16,7 @@ class TestShortlistApi(TestCase):
             maritalStatus=MaritalStatus.SINGLE,
             physicalStatus=PhysicalStatus.NORMAL,
         )
+        User.objects.create_user(username='user-without-profile')
         self.profileUser = User.objects.create_user(username='profile-shortlist')
         self.profile = MatrimonialProfile.objects.create(
             user=self.profileUser,
@@ -25,10 +26,12 @@ class TestShortlistApi(TestCase):
             maritalStatus=MaritalStatus.SINGLE,
             physicalStatus=PhysicalStatus.NORMAL,
         )
-        self.url = reverse('core:profile-shortlist', args=[self.profileUser.pk])
+        self.url = reverse('core:profile-shortlist', kwargs={'pk': self.profileUser.pk})
         self.client.force_login(self.user)
 
     def testPostAddsProfileToShortlist(self):
+        self.assertNotEqual(self.profileUser.pk, self.profile.pk)
+
         response = self.client.post(self.url)
 
         self.assertEqual(response.status_code, 200)
@@ -78,7 +81,9 @@ class TestShortlistApi(TestCase):
             physicalStatus=PhysicalStatus.NORMAL,
         )
 
-        response = self.client.post(reverse('core:profile-shortlist', args=[sameGenderUser.pk]))
+        response = self.client.post(
+            reverse('core:profile-shortlist', kwargs={'pk': sameGenderUser.pk})
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {
@@ -88,13 +93,17 @@ class TestShortlistApi(TestCase):
         self.assertTrue(Shortlist.objects.filter(user=self.user, profile=sameGenderUser).exists())
 
     def testCannotShortlistNonexistentUser(self):
-        response = self.client.post(reverse('core:profile-shortlist', args=[999999]))
+        response = self.client.post(
+            reverse('core:profile-shortlist', kwargs={'pk': 999999})
+        )
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(Shortlist.objects.exists())
 
     def testCannotShortlistOwnProfile(self):
-        response = self.client.post(reverse('core:profile-shortlist', args=[self.user.pk]))
+        response = self.client.post(
+            reverse('core:profile-shortlist', kwargs={'pk': self.user.pk})
+        )
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(Shortlist.objects.exists())
@@ -102,7 +111,9 @@ class TestShortlistApi(TestCase):
     def testProfileAndMatchViewsRenderShortlistedState(self):
         Shortlist.objects.create(user=self.user, profile=self.profileUser)
 
-        profileResponse = self.client.get(reverse('core:profile-view', args=[self.profile.pk]))
+        profileResponse = self.client.get(
+            reverse('core:profile-view', kwargs={'pk': self.profileUser.pk})
+        )
         matchesResponse = self.client.get(reverse('core:matches-view'))
 
         self.assertEqual(profileResponse.status_code, 200)

@@ -1,4 +1,4 @@
-<article class="match-profile-card" data-profile-url="{% url 'core:profile-view' profile.pk %}" role="link"
+<article class="match-profile-card" data-profile-url="{% url 'core:profile-view' profile.user.pk %}" role="link"
          tabindex="0">
 
     <div class="match-photo">
@@ -16,7 +16,7 @@
         <div class="profile-name-row">
             <div>
                 <strong>
-                    <a class="profile-name-link" href="{% url 'core:profile-view' profile.pk %}">
+                    <a class="profile-name-link" href="{% url 'core:profile-view' profile.user.pk %}">
                         {{ profile.user.get_full_name|default:profile.user.username }}
                     </a>
                 </strong>

@@ -175,7 +175,7 @@ def matchesView(request):
 @login_required
 @profile_required
 def profileView(request, pk):
-    profile = get_object_or_404(service.getBaseMatches(request.user), pk=pk)
+    profile = get_object_or_404(service.getBaseMatches(request.user), user__pk=pk)
     form = BlockedProfileForm(request.POST or None, blocker=request.user, blocked=profile.user)
     if request.method == 'POST' and form.is_valid():
         form.save()

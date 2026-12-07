@@ -50,7 +50,7 @@ class TestSettingsBlockedProfilesView(TestCase):
         self.assertNotContains(response, 'tel:')
         self.assertNotContains(
             response,
-            reverse('core:profile-view', args=[self.blockedUser.pk]),
+            reverse('core:profile-view', kwargs={'pk': self.blockedUser.pk}),
         )
 
     def testGetWithoutBlockedProfilesShowsEmptyState(self):
@@ -95,7 +95,7 @@ class TestUnblockProfileRequest(TestCase):
 
     def testPostDeletesBlockedProfileAndRedirectsToSettings(self):
         response = self.client.post(
-            reverse('core:profile-unblock', args=[self.blockedProfile.pk]),
+            reverse('core:profile-unblock', kwargs={'pk': self.blockedProfile.pk}),
             follow=True,
         )
 
@@ -105,7 +105,7 @@ class TestUnblockProfileRequest(TestCase):
 
     def testGetDoesNotUnblockProfile(self):
         response = self.client.get(
-            reverse('core:profile-unblock', args=[self.blockedProfile.pk]),
+            reverse('core:profile-unblock', kwargs={'pk': self.blockedProfile.pk}),
         )
 
         self.assertEqual(response.status_code, 405)
@@ -116,7 +116,7 @@ class TestUnblockProfileRequest(TestCase):
         self.client.force_login(anotherUser)
 
         response = self.client.post(
-            reverse('core:profile-unblock', args=[self.blockedProfile.pk]),
+            reverse('core:profile-unblock', kwargs={'pk': self.blockedProfile.pk}),
         )
 
         self.assertEqual(response.status_code, 404)
@@ -131,6 +131,6 @@ class TestUnblockProfileRequest(TestCase):
 
         self.assertRedirects(
             response,
-            f"{reverse('core:login-view')}?next={reverse('core:profile-unblock', args=[self.blockedProfile.pk])}",
+            f"{reverse('core:login-view')}?next={reverse('core:profile-unblock', kwargs={'pk': self.blockedProfile.pk})}",
             fetch_redirect_response=False,
         )

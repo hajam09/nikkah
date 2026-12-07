@@ -7,7 +7,7 @@ from core.models import BlockedProfile, MatrimonialProfile, User
 
 class TestProfileView(TestCase):
     def profileUrl(self):
-        return reverse('core:profile-view', args=[self.candidateProfile.pk])
+        return reverse('core:profile-view', kwargs={'pk': self.candidate.pk})
 
     def setUp(self):
         self.viewer = User.objects.create_user(username='profile-viewer')
@@ -19,6 +19,7 @@ class TestProfileView(TestCase):
             maritalStatus=MaritalStatus.SINGLE,
             physicalStatus=PhysicalStatus.NORMAL,
         )
+        User.objects.create_user(username='profile-without-matrimonial-profile')
         self.candidate = User.objects.create_user(username='profile-candidate')
         self.candidateProfile = MatrimonialProfile.objects.create(
             user=self.candidate,
@@ -44,7 +45,9 @@ class TestProfileView(TestCase):
             physicalStatus=PhysicalStatus.NORMAL,
         )
 
-        response = self.client.get(reverse('core:profile-view', args=[inactiveProfile.pk]))
+        response = self.client.get(
+            reverse('core:profile-view', kwargs={'pk': inactiveCandidate.pk})
+        )
 
         self.assertEqual(response.status_code, 404)
 
@@ -56,6 +59,17 @@ class TestProfileView(TestCase):
         self.assertContains(response, 'blockProfileModal')
         self.assertContains(response, '<select')
         self.assertContains(response, 'Inappropriate behaviour')
+
+    def testProfileRouteUsesUserIdRatherThanMatrimonialProfileId(self):
+        self.assertNotEqual(self.candidate.pk, self.candidateProfile.pk)
+
+        response = self.client.get(self.profileUrl())
+        responseUsingProfileId = self.client.get(
+            reverse('core:profile-view', kwargs={'pk': self.candidateProfile.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(responseUsingProfileId.status_code, 404)
 
     def testPostBlocksProfileWithReason(self):
         response = self.client.post(
@@ -112,5 +126,7 @@ class TestProfileView(TestCase):
         )
 
         self.client.force_login(self.candidate)
-        response = self.client.get(reverse('core:profile-view', args=[self.viewer.matrimonialProfile.pk]))
+        response = self.client.get(
+            reverse('core:profile-view', kwargs={'pk': self.viewer.pk})
+        )
         self.assertEqual(response.status_code, 404)

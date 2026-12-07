@@ -13,10 +13,10 @@
         <a href="{% url 'core:matches-view' %}" class="back-link"><i class="bi bi-arrow-left"></i> All matches</a>
         <div class="profile-navigation">
             {% if previousProfile %}
-                <a href="{% url 'core:profile-view' previousProfile.pk %}" aria-label="Previous profile"><i class="bi bi-chevron-left"></i></a>
+                <a href="{% url 'core:profile-view' previousProfile.user.pk %}" aria-label="Previous profile"><i class="bi bi-chevron-left"></i></a>
             {% endif %}
             {% if nextProfile %}
-                <a href="{% url 'core:profile-view' nextProfile.pk %}" aria-label="Next profile">Next <i class="bi bi-chevron-right"></i></a>
+                <a href="{% url 'core:profile-view' nextProfile.user.pk %}" aria-label="Next profile">Next <i class="bi bi-chevron-right"></i></a>
             {% endif %}
         </div>
     </div>
