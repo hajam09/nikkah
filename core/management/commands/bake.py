@@ -116,6 +116,8 @@ class Command(BaseCommand):
                 phone=self.faker.phone_number()[:15],
                 isVerified=self.faker.boolean(chance_of_getting_true=75),
                 password=hashed_password,
+                is_active=True,
+                isProfileActive=self.faker.boolean(chance_of_getting_true=90),
                 last_login=self.faker.date_time_between(
                     start_date=three_months_ago,
                     end_date=now,

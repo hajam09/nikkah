@@ -1,0 +1,22 @@
+{% extends "core/settings/base.html" %}
+
+{% block title %}Nikkah - Delete{% endblock %}
+
+{% block settings_content %}
+    <h1 class="h3 mb-3">Delete account</h1>
+    <div class="alert alert-danger" role="alert">
+        <strong>This action is permanent.</strong> Your account, profile details, and associated data will be deleted and cannot be recovered. To take a break instead, you can pause your profile.
+    </div>
+    <p><a href="{% url 'core:settings-visibility' %}">Go to profile visibility settings</a></p>
+
+    <form method="post" class="settings-danger-form">
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endfor %}
+        {% for field in form %}
+            {% include "core/settings/_form_field.html" with field=field %}
+        {% endfor %}
+        <button class="btn btn-danger" type="submit">Permanently delete my account</button>
+    </form>
+{% endblock %}

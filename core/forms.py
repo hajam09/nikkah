@@ -531,3 +531,46 @@ class ProfileSearchForm(AnyChoiceMixin, forms.Form):
         )
 
         return cleaned_data
+
+
+class ProfileVisibilityForm(forms.Form):
+    ACTION_CHOICES = (
+        ('pause', 'Pause profile'),
+        ('resume', 'Resume profile'),
+    )
+
+    action = forms.ChoiceField(choices=ACTION_CHOICES, widget=forms.HiddenInput)
+
+
+class AccountDeletionForm(forms.Form):
+    currentPassword = forms.CharField(
+        label='Current password',
+        strip=False,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'autocomplete': 'current-password',
+        }),
+    )
+    confirmation = forms.CharField(
+        label='Type DELETE to confirm',
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'autocomplete': 'off',
+        }),
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_currentPassword(self):
+        password = self.cleaned_data['currentPassword']
+        if not self.user.check_password(password):
+            raise forms.ValidationError('Your current password is incorrect.')
+        return password
+
+    def clean_confirmation(self):
+        confirmation = self.cleaned_data['confirmation']
+        if confirmation != 'DELETE':
+            raise forms.ValidationError('Enter DELETE exactly to confirm account deletion.')
+        return confirmation

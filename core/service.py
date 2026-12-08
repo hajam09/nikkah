@@ -48,7 +48,7 @@ def getBaseMatches(user):
 
     return (
         MatrimonialProfile.objects.select_related(*MATRIMONIAL_PROFILE_RELATIONS)
-        .filter(user__is_active=True)
+        .filter(user__is_active=True, user__isProfileActive=True)
         .filter(~Exists(blockedPair))
         .exclude(user=user)
         .exclude(gender=user.matrimonialProfile.gender)

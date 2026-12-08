@@ -90,18 +90,26 @@ PROFILE_SECTIONS = [
     ('Partner preferences', 'core:settings-preferences', 'partnerPreference'),
 ]
 
-SETTINGS_PANEL = [
-    ('Personal profile', 'core:settings-personal'),
-    ('Change password', 'core:settings-password'),
-    ('Matrimonial profile', 'core:settings-matrimonial'),
-    ('Religious profile', 'core:settings-religious'),
-    ('Education profile', 'core:settings-education'),
-    ('Career profile', 'core:settings-career'),
-    ('Location profile', 'core:settings-location'),
-    ('Family profile', 'core:settings-family'),
-    ('Wali profile', 'core:settings-wali'),
-    ('Partner preferences', 'core:settings-preferences'),
-    ('Blocked profiles', 'core:settings-blocked'),
+SETTINGS_PANEL_SECTIONS = [
+    ('account', 'Account', 'bi bi-person-gear', [
+        ('Personal information', 'core:settings-personal', 'bi bi-person-vcard'),
+        ('Change password', 'core:settings-password', 'bi bi-key'),
+        ('Profile visibility', 'core:settings-visibility', 'bi bi-eye'),
+        ('Delete account', 'core:settings-delete', 'bi bi-trash3'),
+    ]),
+    ('profile', 'Your profile', 'bi bi-person-lines-fill', [
+        ('Matrimonial profile', 'core:settings-matrimonial', 'bi bi-heart'),
+        ('Religious profile', 'core:settings-religious', 'bi bi-moon-stars'),
+        ('Education profile', 'core:settings-education', 'bi bi-mortarboard'),
+        ('Career profile', 'core:settings-career', 'bi bi-briefcase'),
+        ('Location profile', 'core:settings-location', 'bi bi-geo-alt'),
+        ('Family profile', 'core:settings-family', 'bi bi-house-heart'),
+        ('Wali profile', 'core:settings-wali', 'bi bi-people'),
+    ]),
+    ('discovery', 'Discovery & privacy', 'bi bi-shield-lock', [
+        ('Partner preferences', 'core:settings-preferences', 'bi bi-sliders'),
+        ('Blocked profiles', 'core:settings-blocked', 'bi bi-person-slash'),
+    ]),
 ]
 
 COUNTRY_CHOICES = tuple((name, name) for _, name in countries)

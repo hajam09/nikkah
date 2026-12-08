@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.core.paginator import Paginator
@@ -23,6 +23,7 @@ from core.constants import (
 )
 from core.decorators import profile_required
 from core.forms import (
+    AccountDeletionForm,
     BlockedProfileForm,
     CareerProfileForm,
     EducationProfileForm,
@@ -32,6 +33,7 @@ from core.forms import (
     PasswordChangeForm,
     PartnerPreferenceForm,
     PersonalProfileForm,
+    ProfileVisibilityForm,
     LocationProfileForm,
     ProfileSearchForm,
     ReligiousProfileForm,
@@ -205,6 +207,42 @@ def settingsPersonalProfileView(request):
         )
         return redirect('core:settings-personal')
     return render(request, 'core/settings/settings-personal-profile.html', {'form': form})
+
+
+@login_required
+def settingsProfileStatusView(request):
+    form = ProfileVisibilityForm(
+        request.POST or None,
+        initial={'action': 'pause' if request.user.isProfileActive else 'resume'},
+    )
+    if request.method == 'POST' and form.is_valid():
+        request.user.isProfileActive = form.cleaned_data['action'] == 'resume'
+        request.user.save(update_fields=['isProfileActive', 'updatedAt'])
+        message = (
+            'Your profile is now visible to other members.'
+            if request.user.isProfileActive
+            else 'Your profile has been paused and is hidden from discovery.'
+        )
+        messages.success(
+            request,
+            message
+        )
+        return redirect('core:settings-visibility')
+    return render(request, 'core/settings/settings-visibility.html', {'form': form})
+
+
+@login_required
+def settingsDeleteAccountView(request):
+    form = AccountDeletionForm( request.POST or None, user=request.user)
+    if request.method == 'POST' and form.is_valid():
+        request.user.delete()
+        logout(request)
+        messages.success(
+            request,
+            'Your account and profile data have been permanently deleted.'
+        )
+        return redirect('core:login-view')
+    return render(request, 'core/settings/settings-delete.html', {'form': form})
 
 
 class UserPasswordChangeView(PasswordChangeView):

@@ -30,6 +30,7 @@ from core.choices import (
 class User(AbstractUser):
     phone = models.CharField(max_length=15, blank=True)
     isVerified = models.BooleanField(default=False)
+    isProfileActive = models.BooleanField(default=True)
     updatedAt = models.DateTimeField(auto_now=True)
 
     USERNAME_FIELD = 'username'
