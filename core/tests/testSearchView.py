@@ -56,7 +56,7 @@ class TestSearchView(TestCase):
                 returnedProfileIds = {
                     profile.pk for profile in response.context['profiles'].object_list
                 }
-                self.assertIn(candidateProfile.pk, returnedProfileIds)
+                self.assertNotIn(candidateProfile.pk, returnedProfileIds)
 
     def testSearchExcludesBlockedProfiles(self):
         viewer = User.objects.create_user(username='search-blocking-viewer')

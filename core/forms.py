@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm as DjangoPasswordChangeForm
 from django.utils import timezone
 
+from core import service
 from core.choices import (
     CreatedBy,
     EatingHabit,
@@ -374,12 +375,10 @@ class BlockedProfileForm(forms.ModelForm):
 
     def save(self, commit=True):
         instance = super().save(commit=False)
-        instance.blocker = self.blocker
-        instance.blocked = self.blocked
         if commit:
-            instance.save()
-            self.save_m2m()
+            instance = service.blockProfile(self.blocker, self.blocked, instance.reason)
         return instance
+
 
 class ProfileSearchForm(AnyChoiceMixin, forms.Form):
     ANY_CHOICE = ((ANY_PREFERENCE, 'Any'),)

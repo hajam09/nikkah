@@ -2,13 +2,14 @@ from calendar import monthrange
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import (
     F, Q, OuterRef, Exists
 )
 from django.db.models.functions import Mod
 from django.utils import timezone
 
-from core.choices import Gender, CreatedBy, MaritalStatus, SmokingHabit
+from core.choices import CreatedBy, MaritalStatus, SmokingHabit
 from core.constants import (
     ANY_PREFERENCE,
     FIVE_OR_MORE_CHILDREN,
@@ -26,14 +27,6 @@ from core.models import (
     ReligiousProfile,
     Shortlist,
 )
-
-
-def getGender(user):
-    return MatrimonialProfile.objects.values_list('gender', flat=True).get(user=user)
-
-
-def getOppositeGender(user):
-    return Gender.FEMALE if getGender(user) == Gender.MALE else Gender.MALE
 
 
 def getDateOfBirthFromAge(age):
@@ -63,6 +56,19 @@ def getBaseMatches(user):
         .annotate(rotation=Mod(F('pk') * multiplier + offset, ROTATION_PRIME))
         .order_by('rotation', 'pk')
     )
+
+
+def blockProfile(blocker, blocked, reason):
+    if blocker == blocked:
+        raise ValueError('A user cannot block themselves.')
+
+    with transaction.atomic():
+        Shortlist.objects.filter(Q(user=blocker, profile=blocked) | Q(user=blocked, profile=blocker)).delete()
+        blockedProfile = BlockedProfile.objects.filter(blocker=blocker, blocked=blocked).update(reason=reason)
+        if not blockedProfile:
+            blockedProfile = BlockedProfile.objects.create(blocker=blocker, blocked=blocked, reason=reason)
+
+    return blockedProfile
 
 
 def getMatchesShortlistedByUser(user):
