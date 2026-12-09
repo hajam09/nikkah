@@ -238,6 +238,122 @@ class TestMatchesView(TestCase):
             [newerProfile.pk, self.singleProfile.pk, self.divorcedProfile.pk, olderProfile.pk],
         )
 
+    def testMatchesCanBeSortedByRecentlyActive(self):
+        now = timezone.now()
+        User.objects.filter(pk=self.singleUser.pk).update(last_login=now - timedelta(hours=1))
+        User.objects.filter(pk=self.divorcedUser.pk).update(last_login=now)
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('core:matches-view'),
+            {'sort': 'recently-active'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['selectedSort'], 'recently-active')
+        self.assertEqual(
+            [profile.pk for profile in response.context['profiles'].object_list],
+            [self.divorcedProfile.pk, self.singleProfile.pk],
+        )
+
+    def testMatchesCanBeSortedByNewlyJoined(self):
+        now = timezone.now()
+        User.objects.filter(pk=self.singleUser.pk).update(date_joined=now - timedelta(hours=1))
+        User.objects.filter(pk=self.divorcedUser.pk).update(date_joined=now)
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('core:matches-view'),
+            {'sort': 'newly-joined'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['selectedSort'], 'newly-joined')
+        self.assertEqual(
+            [profile.pk for profile in response.context['profiles'].object_list],
+            [self.divorcedProfile.pk, self.singleProfile.pk],
+        )
+
+    def testInvalidMatchSortFallsBackToRecommended(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('core:matches-view'),
+            {'sort': 'not-a-sort'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['selectedSort'], 'recommended')
+
+    def testMatchCategoryLinksDoNotPreserveSortOrAdvancedFilters(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('core:matches-view'),
+            {'sort': 'newly-joined', 'city': 'Toronto'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="?match=single"')
+        self.assertNotContains(response, 'href="?match=single&amp;sort=newly-joined"')
+        self.assertNotContains(response, 'href="?match=single&amp;city=Toronto"')
+
+    def testResidencyFilterSupportsMultipleCountries(self):
+        LocationProfile.objects.create(user=self.singleUser, residency='United States of America')
+        LocationProfile.objects.create(user=self.divorcedUser, residency='Canada')
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('core:matches-view'),
+            {'residency': ['United States of America', 'Canada']},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            {profile.pk for profile in response.context['profiles'].object_list},
+            {self.singleProfile.pk, self.divorcedProfile.pk},
+        )
+    def testResidencyFilterExcludesUnselectedCountriesAndMissingLocation(self):
+        LocationProfile.objects.create(user=self.singleUser, residency='United States of America')
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('core:matches-view'),
+            {'residency': ['United States of America']},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            {profile.pk for profile in response.context['profiles'].object_list},
+            {self.singleProfile.pk},
+        )
+
+    def testMatchesFilterFormNarrowsCurrentMatchCategory(self):
+        LocationProfile.objects.create(
+            user=self.singleUser,
+            residency='Canada',
+            city='Toronto',
+        )
+        LocationProfile.objects.create(
+            user=self.divorcedUser,
+            residency='Canada',
+            city='Montreal',
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('core:matches-view'),
+            {'match': 'single', 'city': 'Toronto'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            {profile.pk for profile in response.context['profiles'].object_list},
+            {self.singleProfile.pk},
+        )
+        self.assertTrue(response.context['profileSearchForm'].is_bound)
+        self.assertContains(response, 'id="profileSearchModal"')
+
     def testVerifiedFilterReturnsVerifiedProfiles(self):
         self.singleUser.isVerified = True
         self.singleUser.save(update_fields=['isVerified'])

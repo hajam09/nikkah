@@ -363,6 +363,63 @@ def registerProfileView(viewer, viewed):
         ProfileView.objects.create(viewer=viewer, viewed=viewed)
 
 
+def filterProfilesBySearchForm(form, profiles):
+    if not form.is_bound or not form.is_valid():
+        return profiles
+
+    filters = form.cleaned_data
+
+    if filters['minAge']:
+        profiles = profiles.filter(dateOfBirth__lte=getDateOfBirthFromAge(int(filters['minAge'])))
+    if filters['maxAge']:
+        profiles = profiles.filter(dateOfBirth__gt=getDateOfBirthFromAge(int(filters['maxAge']) + 1))
+
+    for field, lookup in MATRIMONIAL_PROFILE_FIELD_FILTERS.items():
+        value = filters.get(field)
+        if value:
+            profiles = profiles.filter(**{lookup: value})
+
+    if filters['children']:
+        childFilters = Q()
+        for choice in filters['children']:
+            if choice == FIVE_OR_MORE_CHILDREN:
+                childFilters |= Q(children__gte=5)
+            else:
+                childFilters |= Q(children=int(choice))
+        profiles = profiles.filter(childFilters)
+
+    if filters['language']:
+        languageFilters = Q()
+        for language in filters['language']:
+            languageFilters |= Q(languages__icontains=f'"{language}"')
+        profiles = profiles.filter(languageFilters)
+
+    for field, lookup in MATRIMONIAL_PROFILE_BOOLEAN_FIELD_FILTERS.items():
+        if filters.get(field):
+            profiles = profiles.filter(**{lookup: filters[field][0] == 'YES'})
+
+    if filters['citizenship']:
+        citizenshipFilters = Q()
+        for citizenship in filters['citizenship']:
+            citizenshipFilters |= Q(user__locationProfile__citizenShip__icontains=f'"{citizenship}"')
+        profiles = profiles.filter(citizenshipFilters)
+
+    if filters['profileCreated']:
+        days = int(filters['profileCreated'])
+        profiles = profiles.filter(user__date_joined__date__gte=timezone.localdate() - timedelta(days=days - 1))
+
+    if filters['verified']:
+        profiles = profiles.filter(user__isVerified=True)
+
+    return profiles
+
+def sortProfilesBySortOption(sort, profiles):
+    if sort == 'recently-active':
+        profiles = profiles.order_by('-user__last_login', 'pk')
+    elif sort == 'newly-joined':
+        profiles = profiles.order_by('-user__date_joined', 'pk')
+    return profiles
+
 MATCHES_FILTER_FUNCTIONS = {
     'shortlisted-by-you': getMatchesShortlistedByUser,
     'shortlisted-you': getMatchesShortlistedUser,

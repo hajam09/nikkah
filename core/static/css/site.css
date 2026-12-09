@@ -588,6 +588,131 @@ body {
     color: #1f2937;
 }
 
+.sort-matches-dialog {
+    max-width: 380px;
+}
+
+.matches-filter-dialog {
+    max-width: 860px;
+}
+
+.matches-filter-modal .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 8px 4px;
+}
+
+.profile-search-field {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid #f0f1f3;
+}
+
+.profile-search-field > label {
+    margin: 6px 0 0;
+    font-weight: 600;
+}
+
+.profile-search-field .form-control[multiple],
+.profile-search-field .form-select[multiple] {
+    min-height: 120px;
+}
+
+@media (max-width: 575px) {
+    .matches-filter-modal {
+        padding: 12px 16px 16px;
+    }
+
+    .profile-search-field {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+}
+
+.sort-matches-modal {
+    border: 0;
+    border-radius: 8px;
+    padding: 16px 22px 18px;
+    color: #101828;
+}
+
+.sort-matches-modal .modal-header {
+    border-bottom: 1px solid var(--nikkah-border);
+    padding: 8px 0 16px;
+}
+
+.sort-matches-modal .modal-title {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.sort-matches-modal .btn-close {
+    margin-right: 0;
+}
+
+.sort-matches-modal .modal-body {
+    padding: 12px 0;
+}
+
+.sort-option {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    cursor: pointer;
+}
+
+.sort-option > span {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.sort-option strong {
+    font-size: 15px;
+}
+
+.sort-option small {
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.sort-option input {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    margin: 3px 1px 0 0;
+    accent-color: var(--nikkah-primary);
+}
+
+.sort-matches-modal .modal-footer {
+    gap: 12px;
+    border-top: 1px solid var(--nikkah-border);
+    padding: 16px 2px 0;
+}
+
+.sort-matches-modal .sort-reset,
+.sort-matches-modal .sort-apply {
+    flex: 1;
+    min-height: 40px;
+    border-radius: 999px;
+}
+
+.sort-matches-modal .sort-reset {
+    border: 1px solid var(--nikkah-primary);
+    background: #fff;
+    color: var(--nikkah-primary);
+}
+
+.sort-matches-modal .sort-reset:hover {
+    background: var(--nikkah-soft);
+    color: var(--nikkah-primary-dark);
+}
+
 .profile-cards {
     display: flex;
     flex-direction: column;

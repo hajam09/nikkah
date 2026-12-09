@@ -1,14 +1,11 @@
-from datetime import timedelta
-
 from django.contrib import messages
 from django.contrib.auth import get_user_model, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import F
 from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse_lazy
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core import service
@@ -16,10 +13,7 @@ from core.choices import Gender
 from core.constants import (
     USER_PROFILE_RELATIONS,
     PROFILE_SECTIONS,
-    MATCHES_PANEL_SECTIONS,
-    MATRIMONIAL_PROFILE_FIELD_FILTERS,
-    MATRIMONIAL_PROFILE_BOOLEAN_FIELD_FILTERS,
-    FIVE_OR_MORE_CHILDREN,
+    MATCHES_PANEL_SECTIONS, SORT_BY_OPTIONS,
 )
 from core.decorators import profile_required
 from core.forms import (
@@ -37,7 +31,8 @@ from core.forms import (
     LocationProfileForm,
     ProfileSearchForm,
     ReligiousProfileForm,
-    WaliProfileForm, )
+    WaliProfileForm,
+)
 from core.models import (
     CareerProfile,
     BlockedProfile,
@@ -84,59 +79,10 @@ def indexView(request):
 @login_required
 @profile_required
 def searchView(request):
-    profiles = service.getBaseMatches(request.user)
-
     gender = request.user.matrimonialProfile.gender
     form = ProfileSearchForm(request.GET or None, includeHijabStatus=gender == Gender.MALE)
-    if form.is_valid():
-        filters = form.cleaned_data
 
-        if filters['minAge']:
-            profiles = profiles.filter(dateOfBirth__lte=service.getDateOfBirthFromAge(int(filters['minAge'])))
-        if filters['maxAge']:
-            profiles = profiles.filter(dateOfBirth__gt=service.getDateOfBirthFromAge(int(filters['maxAge']) + 1))
-
-        for field, lookup in MATRIMONIAL_PROFILE_FIELD_FILTERS.items():
-            value = filters.get(field)
-            if value:
-                profiles = profiles.filter(**{lookup: value})
-
-        if filters['children']:
-            childFilters = Q()
-            for choice in filters['children']:
-                if choice == FIVE_OR_MORE_CHILDREN:
-                    childFilters |= Q(children__gte=5)
-                else:
-                    childFilters |= Q(children=int(choice))
-
-            profiles = profiles.filter(childFilters)
-
-        if filters['language']:
-            languageFilters = Q()
-            for language in filters['language']:
-                languageFilters |= Q(languages__icontains=f'"{language}"')
-            profiles = profiles.filter(languageFilters)
-
-        for field, lookup in MATRIMONIAL_PROFILE_BOOLEAN_FIELD_FILTERS.items():
-            if filters.get(field):
-                profiles = profiles.filter(**{lookup: filters[field][0] == 'YES'})
-
-        if filters['citizenship']:
-            citizenship_filters = Q()
-            for citizenship in filters['citizenship']:
-                citizenship_filters |= Q(user__locationProfile__citizenShip__icontains=f'"{citizenship}"')
-            profiles = profiles.filter(citizenship_filters)
-
-        if filters['profileCreated']:
-            days = int(filters['profileCreated'])
-            profiles = profiles.filter(user__date_joined__date__gte=timezone.localdate() - timedelta(days=days - 1))
-
-        if filters['verified']:
-            profiles = profiles.filter(user__isVerified=True)
-
-    elif request.GET:
-        profiles = profiles.none()
-
+    profiles = service.filterProfilesBySearchForm(form, service.getBaseMatches(request.user))
     page = Paginator(profiles, 10).get_page(request.GET.get('page'))
 
     queryParameters = request.GET.copy()
@@ -152,11 +98,25 @@ def searchView(request):
 @login_required
 @profile_required
 def matchesView(request):
-    query = request.GET.get('match', '')
+    query = request.GET.get('match')
     filterFunction = MATCHES_FILTER_FUNCTIONS.get(query, service.getBaseMatches)
     profiles = filterFunction(request.user)
 
+    gender = request.user.matrimonialProfile.gender
+    profileSearchForm = ProfileSearchForm(request.GET or None, includeHijabStatus=gender == Gender.MALE)
+    profiles = service.filterProfilesBySearchForm(profileSearchForm, profiles)
+
+    selectedSort = request.GET.get('sort', 'recommended')
+    if not any(option['value'] == selectedSort for option in SORT_BY_OPTIONS):
+        selectedSort = 'recommended'
+
+    profiles = service.sortProfilesBySortOption(selectedSort, profiles)
     page = Paginator(profiles, 10).get_page(request.GET.get('page'))
+
+    advancedFilterParameters = request.GET.copy()
+    for parameter in ('page', 'match', 'sort'):
+        advancedFilterParameters.pop(parameter, None)
+
     matchesHeading = next(
         (
             panel.heading
@@ -171,6 +131,15 @@ def matchesView(request):
         'profiles': page,
         'matchesHeading': matchesHeading,
         'panelSections': MATCHES_PANEL_SECTIONS,
+        'sortOptions': SORT_BY_OPTIONS,
+        'selectedSort': selectedSort,
+        'profileSearchForm': profileSearchForm,
+        'advancedFilterParameters': [
+            (name, value)
+            for name, values in advancedFilterParameters.lists()
+            for value in values
+        ],
+        'advancedFilterQuery': advancedFilterParameters.urlencode(),
     })
 
 
@@ -233,7 +202,7 @@ def settingsProfileStatusView(request):
 
 @login_required
 def settingsDeleteAccountView(request):
-    form = AccountDeletionForm( request.POST or None, user=request.user)
+    form = AccountDeletionForm(request.POST or None, user=request.user)
     if request.method == 'POST' and form.is_valid():
         request.user.delete()
         logout(request)

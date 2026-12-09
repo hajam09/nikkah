@@ -248,7 +248,7 @@ MATCHES_PANEL_BASED_ON_PREFERENCES = [
 ]
 
 # All sections combined
-MATCHES_PANEL_SECTIONS = [
+MATCHES_PANEL_SECTIONS = (
     {
         'title': 'Based on activity',
         'panels': MATCHES_PANEL_BASED_ON_ACTIVITY,
@@ -281,4 +281,22 @@ MATCHES_PANEL_SECTIONS = [
         'title': 'Matches based on preferences',
         'panels': MATCHES_PANEL_BASED_ON_PREFERENCES,
     },
-]
+)
+
+SORT_BY_OPTIONS = (
+    {
+        'value': 'recommended',
+        'label': 'Recommended',
+        'description': 'Matches are shown in your recommended order',
+    },
+    {
+        'value': 'recently-active',
+        'label': 'Recently active',
+        'description': 'Members who were recently active will be shown first',
+    },
+    {
+        'value': 'newly-joined',
+        'label': 'Newly joined',
+        'description': 'Profiles created recently will be shown first',
+    },
+)

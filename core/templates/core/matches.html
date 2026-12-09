@@ -5,6 +5,7 @@
 {% block extra_head %}
     {{ block.super }}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
 {% endblock %}
 
 {% block content %}
@@ -32,13 +33,74 @@
             <h1>{{ profiles.paginator.count }} {{ matchesHeading|lower }}</h1>
 
             <div class="match-filters" aria-label="Match filters">
-                <button type="button"><i class="bi bi-sliders2"></i> Filter</button>
-                <button type="button">Sort by <i class="bi bi-chevron-down"></i></button>
-                <button type="button">Newly joined</button>
-                <button type="button">Not seen</button>
-                <button type="button">Profiles with photo</button>
-                <button type="button">Location <i class="bi bi-chevron-down"></i></button>
-                <button type="button">Mutual <i class="bi bi-chevron-right"></i></button>
+                <button type="button" data-bs-toggle="modal" data-bs-target="#profileSearchModal">
+                    <i class="bi bi-sliders2"></i> Filter
+                </button>
+                <button type="button" data-bs-toggle="modal" data-bs-target="#sortMatchesModal">
+                    Sort by{% for sortOption in sortOptions %}{% if sortOption.value == selectedSort %}: {{ sortOption.label }}{% endif %}{% endfor %}
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+            </div>
+
+            <div class="modal fade" id="profileSearchModal" tabindex="-1" aria-labelledby="profileSearchModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered matches-filter-dialog">
+                    <form class="modal-content sort-matches-modal matches-filter-modal" method="get"
+                          action="{% url 'core:matches-view' %}" data-profile-search-form>
+                        {% if request.GET.match %}<input type="hidden" name="match" value="{{ request.GET.match }}">{% endif %}
+                        {% if selectedSort != 'recommended' %}<input type="hidden" name="sort" value="{{ selectedSort }}">{% endif %}
+                        <div class="modal-header">
+                            <h2 class="modal-title" id="profileSearchModalLabel">Filter matches</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            {% if profileSearchForm.non_field_errors %}
+                                <div class="alert alert-danger" role="alert">{{ profileSearchForm.non_field_errors }}</div>
+                            {% endif %}
+                            {% for field in profileSearchForm %}
+                                <div class="profile-search-field">
+                                    {{ field.label_tag }}
+                                    {{ field }}
+                                    {% for error in field.errors %}
+                                        <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn sort-reset" data-profile-search-reset>Reset</button>
+                            <button type="submit" class="btn btn-primary sort-apply">Apply</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="modal fade" id="sortMatchesModal" tabindex="-1" aria-labelledby="sortMatchesModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered sort-matches-dialog">
+                    <form class="modal-content sort-matches-modal" method="get" action="{% url 'core:matches-view' %}">
+                        {% if request.GET.match %}<input type="hidden" name="match" value="{{ request.GET.match }}">{% endif %}
+                        {% for name, value in advancedFilterParameters %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                        <div class="modal-header">
+                            <h2 class="modal-title" id="sortMatchesModalLabel">Sort matches by:</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            {% for sortOption in sortOptions %}
+                                <label class="sort-option" for="sort-{{ sortOption.value }}">
+                                    <span>
+                                        <strong>{{ sortOption.label }}</strong>
+                                        <small>{{ sortOption.description }}</small>
+                                    </span>
+                                    <input type="radio" id="sort-{{ sortOption.value }}" name="sort"
+                                           value="{{ sortOption.value }}" {% if sortOption.value == selectedSort %}checked{% endif %}>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn sort-reset" data-sort-reset>Reset</button>
+                            <button type="submit" class="btn btn-primary sort-apply">Apply</button>
+                        </div>
+                    </form>
+                </div>
             </div>
 
             <div class="profile-cards">
@@ -54,11 +116,11 @@
             {% if profiles.has_other_pages %}
                 <nav class="matches-pagination" aria-label="Matches pages">
                     {% if profiles.has_previous %}
-                        <a href="?{% if request.GET.match %}match={{ request.GET.match }}&amp;{% endif %}page={{ profiles.previous_page_number }}">Previous</a>
+                        <a href="?{% if request.GET.match %}match={{ request.GET.match }}&amp;{% endif %}{% if selectedSort != 'recommended' %}sort={{ selectedSort }}&amp;{% endif %}{% if advancedFilterQuery %}{{ advancedFilterQuery }}&amp;{% endif %}page={{ profiles.previous_page_number }}">Previous</a>
                     {% endif %}
                     <span>{{ profiles.number }} of {{ profiles.paginator.num_pages }}</span>
                     {% if profiles.has_next %}
-                        <a href="?{% if request.GET.match %}match={{ request.GET.match }}&amp;{% endif %}page={{ profiles.next_page_number }}">Next</a>
+                        <a href="?{% if request.GET.match %}match={{ request.GET.match }}&amp;{% endif %}{% if selectedSort != 'recommended' %}sort={{ selectedSort }}&amp;{% endif %}{% if advancedFilterQuery %}{{ advancedFilterQuery }}&amp;{% endif %}page={{ profiles.next_page_number }}">Next</a>
                     {% endif %}
                 </nav>
             {% endif %}
@@ -68,8 +130,55 @@
 {% endblock %}
 
 {% block extra_scripts %}
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const profileSearchForm = document.querySelector('[data-profile-search-form]');
+            profileSearchForm.querySelectorAll('select').forEach(function (select) {
+                const isMulti = select.multiple;
+                const tomSelect = new TomSelect(select, {
+                    plugins: isMulti ? ['remove_button'] : [],
+                    create: false,
+                    allowEmptyOption: !isMulti,
+                    maxItems: isMulti ? null : 1,
+                    closeAfterSelect: false
+                });
+                if (isMulti && !tomSelect.getValue().length) {
+                    tomSelect.setValue(['__ANY__'], true);
+                }
+            });
+
+            profileSearchForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                const params = new URLSearchParams();
+                new FormData(profileSearchForm).forEach(function (value, name) {
+                    if (value !== '' && value !== '__ANY__') {
+                        params.append(name, value);
+                    }
+                });
+                const url = new URL(profileSearchForm.action, window.location.href);
+                url.search = params.toString();
+                window.location.assign(url);
+            });
+
+            document.querySelector('[data-profile-search-reset]').addEventListener('click', function () {
+                profileSearchForm.querySelectorAll('select').forEach(function (select) {
+                    if (select.tomselect) {
+                        select.tomselect.clear(true);
+                        if (select.multiple) {
+                            select.tomselect.setValue(['__ANY__'], true);
+                        }
+                    }
+                });
+                profileSearchForm.querySelectorAll('input:not([type="hidden"])').forEach(function (input) {
+                    if (input.type === 'checkbox' || input.type === 'radio') {
+                        input.checked = false;
+                    } else {
+                        input.value = '';
+                    }
+                });
+            });
+
             document.querySelectorAll('[data-profile-url]').forEach(function (card) {
                 const openProfile = function () {
                     window.location.href = card.dataset.profileUrl;
@@ -92,6 +201,17 @@
                     }
                 });
             });
+
+            const sortReset = document.querySelector('[data-sort-reset]');
+            if (sortReset) {
+                sortReset.addEventListener('click', function () {
+                    const recommendedSort = document.getElementById('sort-recommended');
+                    if (recommendedSort) {
+                        recommendedSort.checked = true;
+                    }
+                });
+            }
+
         });
     </script>
 {% endblock %}
