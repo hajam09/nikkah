@@ -4,6 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from core import utils
 from core.choices import (
     CreatedBy,
     EatingHabit,
@@ -26,7 +27,6 @@ from core.models import (
     Shortlist,
     User,
 )
-from core.service import getDateOfBirthFromAge
 
 
 class TestMatchesView(TestCase):
@@ -313,6 +313,7 @@ class TestMatchesView(TestCase):
             {profile.pk for profile in response.context['profiles'].object_list},
             {self.singleProfile.pk, self.divorcedProfile.pk},
         )
+
     def testResidencyFilterExcludesUnselectedCountriesAndMissingLocation(self):
         LocationProfile.objects.create(user=self.singleUser, residency='United States of America')
         self.client.force_login(self.user)
@@ -389,15 +390,15 @@ class TestMatchesView(TestCase):
         self.assertMatchResults('with-children', [self.singleProfile])
 
     def testAge18To25FilterReturnsProfilesInRange(self):
-        _, profile = self.createCandidate('age-22-match', dateOfBirth=getDateOfBirthFromAge(22))
+        _, profile = self.createCandidate('age-22-match', dateOfBirth=utils.getDateOfBirthFromAge(22))
         self.assertMatchResults('age-18-25', [profile])
 
     def testAge26To35FilterReturnsProfilesInRange(self):
-        _, profile = self.createCandidate('age-30-match', dateOfBirth=getDateOfBirthFromAge(30))
+        _, profile = self.createCandidate('age-30-match', dateOfBirth=utils.getDateOfBirthFromAge(30))
         self.assertMatchResults('age-26-35', [profile])
 
     def testAge36PlusFilterReturnsProfilesInRange(self):
-        _, profile = self.createCandidate('age-40-match', dateOfBirth=getDateOfBirthFromAge(40))
+        _, profile = self.createCandidate('age-40-match', dateOfBirth=utils.getDateOfBirthFromAge(40))
         self.assertMatchResults('age-36-plus', [self.singleProfile, self.divorcedProfile, profile])
 
     def testMutualFilterAppliesViewerPreferences(self):

@@ -6,7 +6,14 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.choices import BlockReason, Gender, Height, MaritalStatus, PhysicalStatus
-from core.models import BlockedProfile, MatrimonialProfile, Shortlist, User
+from core.models import (
+    BlockedProfile,
+    MatrimonialProfile,
+    PartnerPreference,
+    ReligiousProfile,
+    Shortlist,
+    User,
+)
 from core.service import blockProfile
 
 
@@ -64,6 +71,62 @@ class TestProfileView(TestCase):
         self.assertContains(response, 'blockProfileModal')
         self.assertContains(response, '<select')
         self.assertContains(response, 'Inappropriate behaviour')
+
+    def testPartnerPreferencesShowCompatibilityForSpecifiedPreferences(self):
+        self.candidateProfile.refresh_from_db()
+        PartnerPreference.objects.create(
+            user=self.candidate,
+            minAge=self.candidateProfile.age - 1,
+            maxAge=self.candidateProfile.age + 1,
+            minHeight=Height.H_165,
+            maxHeight=Height.H_175,
+            maritalStatus=[MaritalStatus.SINGLE],
+        )
+
+        response = self.client.get(self.profileUrl())
+
+        self.assertEqual(response.status_code, 200)
+        compatibility = response.context['partnerPreferenceCompatibility']
+        self.assertEqual(compatibility['matchedCount'], 3)
+        self.assertEqual(compatibility['comparedCount'], 3)
+        rows = {row['field']: row for row in compatibility['comparisons']}
+        self.assertEqual(rows['age']['status'], 'match')
+        self.assertEqual(rows['height']['status'], 'match')
+        self.assertEqual(rows['maritalStatus']['status'], 'match')
+        self.assertEqual(rows['children']['status'], 'neutral')
+        self.assertContains(response, 'You match 3 of 3 comparable preferences')
+        self.assertContains(response, '170 cm')
+
+    def testPartnerPreferenceMismatchAndUnavailableDetailsAreNotOvercounted(self):
+        PartnerPreference.objects.create(
+            user=self.candidate,
+            maritalStatus=[MaritalStatus.DIVORCED],
+            madhab=['HANAFI'],
+            languages=['URDU'],
+        )
+
+        response = self.client.get(self.profileUrl())
+
+        compatibility = response.context['partnerPreferenceCompatibility']
+        self.assertEqual(compatibility['matchedCount'], 0)
+        self.assertEqual(compatibility['comparedCount'], 1)
+        rows = {row['field']: row for row in compatibility['comparisons']}
+        self.assertEqual(rows['maritalStatus']['status'], 'mismatch')
+        self.assertEqual(rows['madhab']['status'], 'unavailable')
+        self.assertEqual(rows['languages']['status'], 'unavailable')
+
+    def testObservesFastingPreferenceMatchesBooleanReligiousProfile(self):
+        ReligiousProfile.objects.create(user=self.viewer, observesFasting=True)
+        PartnerPreference.objects.create(
+            user=self.candidate,
+            observesFasting=['YES'],
+        )
+
+        response = self.client.get(self.profileUrl())
+
+        comparisons = response.context['partnerPreferenceCompatibility']['comparisons']
+        fasting = next(row for row in comparisons if row['field'] == 'observesFasting')
+        self.assertEqual(fasting['status'], 'match')
 
     def testProfileRouteUsesUserIdRatherThanMatrimonialProfileId(self):
         self.assertNotEqual(self.candidate.pk, self.candidateProfile.pk)

@@ -1,4 +1,3 @@
-from calendar import monthrange
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -9,9 +8,11 @@ from django.db.models import (
 from django.db.models.functions import Mod
 from django.utils import timezone
 
-from core.choices import CreatedBy, MaritalStatus, SmokingHabit
+from core import utils
+from core.choices import CreatedBy, Height, MaritalStatus, SmokingHabit
 from core.constants import (
     ANY_PREFERENCE,
+    CHOICE_COMPARISON_FIELDS,
     FIVE_OR_MORE_CHILDREN,
     MATRIMONIAL_PROFILE_RELATIONS,
     MATRIMONIAL_PROFILE_FIELD_FILTERS,
@@ -27,13 +28,6 @@ from core.models import (
     ReligiousProfile,
     Shortlist,
 )
-
-
-def getDateOfBirthFromAge(age):
-    today = timezone.localdate()
-    year = today.year - age
-    month = today.month
-    return today.replace(year=year, month=month, day=min(today.day, monthrange(year, month)[1]))
 
 
 def getBaseMatches(user):
@@ -137,20 +131,20 @@ def getMatchesWithChildren(user):
 
 def getMatchesBetween18And25(user):
     return getBaseMatches(user).filter(
-        dateOfBirth__lte=getDateOfBirthFromAge(18),
-        dateOfBirth__gt=getDateOfBirthFromAge(26)
+        dateOfBirth__lte=utils.getDateOfBirthFromAge(18),
+        dateOfBirth__gt=utils.getDateOfBirthFromAge(26)
     )
 
 
 def getMatchesBetween26And35(user):
     return getBaseMatches(user).filter(
-        dateOfBirth__lte=getDateOfBirthFromAge(26),
-        dateOfBirth__gt=getDateOfBirthFromAge(36)
+        dateOfBirth__lte=utils.getDateOfBirthFromAge(26),
+        dateOfBirth__gt=utils.getDateOfBirthFromAge(36)
     )
 
 
 def getMatches36AndAbove(user):
-    return getBaseMatches(user).filter(dateOfBirth__lte=getDateOfBirthFromAge(36))
+    return getBaseMatches(user).filter(dateOfBirth__lte=utils.getDateOfBirthFromAge(36))
 
 
 def getMatchesByMadhab(user):
@@ -214,9 +208,9 @@ def getMatchesMatchingMyPreference(user):
         return matches
 
     if preference.minAge:
-        matches = matches.filter(dateOfBirth__lte=getDateOfBirthFromAge(int(preference.minAge)))
+        matches = matches.filter(dateOfBirth__lte=utils.getDateOfBirthFromAge(int(preference.minAge)))
     if preference.maxAge:
-        matches = matches.filter(dateOfBirth__gt=getDateOfBirthFromAge(int(preference.maxAge) + 1))
+        matches = matches.filter(dateOfBirth__gt=utils.getDateOfBirthFromAge(int(preference.maxAge) + 1))
 
     childFilters = Q()
     if ANY_PREFERENCE not in preference.children:
@@ -370,9 +364,9 @@ def filterProfilesBySearchForm(form, profiles):
     filters = form.cleaned_data
 
     if filters['minAge']:
-        profiles = profiles.filter(dateOfBirth__lte=getDateOfBirthFromAge(int(filters['minAge'])))
+        profiles = profiles.filter(dateOfBirth__lte=utils.getDateOfBirthFromAge(int(filters['minAge'])))
     if filters['maxAge']:
-        profiles = profiles.filter(dateOfBirth__gt=getDateOfBirthFromAge(int(filters['maxAge']) + 1))
+        profiles = profiles.filter(dateOfBirth__gt=utils.getDateOfBirthFromAge(int(filters['maxAge']) + 1))
 
     for field, lookup in MATRIMONIAL_PROFILE_FIELD_FILTERS.items():
         value = filters.get(field)
@@ -413,12 +407,66 @@ def filterProfilesBySearchForm(form, profiles):
 
     return profiles
 
+
 def sortProfilesBySortOption(sort, profiles):
     if sort == 'recently-active':
         profiles = profiles.order_by('-user__last_login', 'pk')
     elif sort == 'newly-joined':
         profiles = profiles.order_by('-user__date_joined', 'pk')
     return profiles
+
+
+def getPartnerPreferenceCompatibility(profile, viewer):
+    preference = getattr(profile.user, 'partnerPreference', None)
+    if not preference:
+        return {'comparisons': [], 'matchedCount': 0, 'comparedCount': 0}
+
+    viewer = get_user_model().objects.select_related(*USER_PROFILE_RELATIONS).get(pk=viewer.pk)
+
+    def viewerValue(relation, field):
+        related = getattr(viewer, relation, None)
+        return getattr(related, field, None) if related else None
+
+    heightLabels = dict((str(key), label) for key, label in Height.choices)
+
+    comparisons = [
+        utils.compareRange(
+            'Age', 'age',
+            preference.minAge, preference.maxAge,
+            viewerValue('matrimonialProfile', 'age'),
+        ),
+        utils.compareRange(
+            'Height', 'height',
+            preference.minHeight, preference.maxHeight,
+            viewerValue('matrimonialProfile', 'height'),
+            labels=heightLabels,
+        ),
+    ]
+    comparisons.extend(
+        utils.compareChoice(
+            label,
+            field,
+            getattr(preference, field),
+            viewerValue(relation, viewerField),
+        )
+        for label, field, relation, viewerField in CHOICE_COMPARISON_FIELDS
+    )
+
+    expectation = preference.additionalExpectations.strip()
+    comparisons.append({
+        'label': 'Additional expectations',
+        'field': 'additionalExpectations',
+        'value': expectation or 'Not specified',
+        'status': None,
+    })
+
+    statuses = [item['status'] for item in comparisons]
+    return {
+        'comparisons': comparisons,
+        'matchedCount': statuses.count('match'),
+        'comparedCount': statuses.count('match') + statuses.count('mismatch'),
+    }
+
 
 MATCHES_FILTER_FUNCTIONS = {
     'shortlisted-by-you': getMatchesShortlistedByUser,

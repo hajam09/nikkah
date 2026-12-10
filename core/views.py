@@ -159,6 +159,7 @@ def profileView(request, pk):
     service.registerProfileView(request.user, profile.user)
     return render(request, 'core/profile.html', {
         'profile': profile,
+        'partnerPreferenceCompatibility': service.getPartnerPreferenceCompatibility(profile, request.user),
         'previousProfile': None,
         'nextProfile': None,
         'blockForm': form

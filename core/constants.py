@@ -145,6 +145,29 @@ PARTNER_PREFERENCES_DETAIL_PANEL = {
     'familyValue': FamilyValue.choices,
 }
 
+# (label, preference field, viewer profile relation, viewer profile field)
+CHOICE_COMPARISON_FIELDS = (
+    ('Marital status', 'maritalStatus', 'matrimonialProfile', 'maritalStatus'),
+    ('Children', 'children', 'matrimonialProfile', 'children'),
+    ('Nationality', 'nationality', 'matrimonialProfile', 'nationality'),
+    ('Physical status', 'physicalStatus', 'matrimonialProfile', 'physicalStatus'),
+    ('Eating habit', 'eatingHabit', 'matrimonialProfile', 'eatingHabit'),
+    ('Smoking habit', 'smokingHabit', 'matrimonialProfile', 'smokingHabit'),
+    ('Languages', 'languages', 'matrimonialProfile', 'languages'),
+    ('Preferred countries of residence', 'residency', 'locationProfile', 'residency'),
+    ('Citizenship', 'citizenship', 'locationProfile', 'citizenShip'),
+    ('Education level', 'educationLevel', 'educationProfile', 'educationLevel'),
+    ('Employment status', 'employmentStatus', 'careerProfile', 'employmentStatus'),
+    ('Industry', 'industry', 'careerProfile', 'industry'),
+    ('Madhab', 'madhab', 'religiousProfile', 'madhab'),
+    ('Prayer frequency', 'prayerFrequency', 'religiousProfile', 'prayerFrequency'),
+    ('Quran reading', 'quranReading', 'religiousProfile', 'quranReading'),
+    ('Observes fasting', 'observesFasting', 'religiousProfile', 'observesFasting'),
+    ('Family status', 'familyStatus', 'familyProfile', 'familyStatus'),
+    ('Family type', 'familyType', 'familyProfile', 'familyType'),
+    ('Family values', 'familyValue', 'familyProfile', 'familyValue'),
+)
+
 
 class MatchesPanel:
     def __init__(self, match, icon, name, description, heading):
