@@ -17,7 +17,7 @@ from core.constants import (
 )
 from core.decorators import profile_required
 from core.forms import (
-    AccountDeletionForm,
+    AccountDeactivationForm,
     BlockedProfileForm,
     CareerProfileForm,
     EducationProfileForm,
@@ -203,13 +203,14 @@ def settingsProfileStatusView(request):
 
 @login_required
 def settingsDeleteAccountView(request):
-    form = AccountDeletionForm(request.POST or None, user=request.user)
+    form = AccountDeactivationForm(request.POST or None, user=request.user)
     if request.method == 'POST' and form.is_valid():
-        request.user.delete()
+        request.user.is_active = False
+        request.user.save(update_fields=['is_active'])
         logout(request)
         messages.success(
             request,
-            'Your account and profile data have been permanently deleted.'
+            'Your account has been deactivated. Your profile data has been retained.'
         )
         return redirect('core:login-view')
     return render(request, 'core/settings/settings-delete.html', {'form': form})

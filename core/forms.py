@@ -542,7 +542,7 @@ class ProfileVisibilityForm(forms.Form):
     action = forms.ChoiceField(choices=ACTION_CHOICES, widget=forms.HiddenInput)
 
 
-class AccountDeletionForm(forms.Form):
+class AccountDeactivationForm(forms.Form):
     currentPassword = forms.CharField(
         label='Current password',
         strip=False,
@@ -552,7 +552,7 @@ class AccountDeletionForm(forms.Form):
         }),
     )
     confirmation = forms.CharField(
-        label='Type DELETE to confirm',
+        label='Type DEACTIVATE to confirm',
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'autocomplete': 'off',
@@ -571,6 +571,6 @@ class AccountDeletionForm(forms.Form):
 
     def clean_confirmation(self):
         confirmation = self.cleaned_data['confirmation']
-        if confirmation != 'DELETE':
-            raise forms.ValidationError('Enter DELETE exactly to confirm account deletion.')
+        if confirmation != 'DEACTIVATE':
+            raise forms.ValidationError('Enter DEACTIVATE exactly to confirm account deactivation.')
         return confirmation
